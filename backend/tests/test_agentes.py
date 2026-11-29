@@ -1,0 +1,152 @@
+"""El cableado de los agentes con un modelo falso: sin red ni clave.
+
+No mide si Gemini entiende bien (eso lo hace `evaluar_lectura.py`); comprueba qué puede pasar
+aunque el modelo haga lo peor.
+"""
+
+import json
+
+import pytest
+from fastapi.testclient import TestClient
+from google.adk.models.base_llm import BaseLlm
+from google.adk.models.llm_response import LlmResponse
+from google.genai import types
+from pydantic import Field
+
+from confiagent import config, datos_demo
+from confiagent.main import crear_app
+
+USO = types.GenerateContentResponseUsageMetadata(prompt_token_count=100, candidates_token_count=20)
+
+
+class ModeloFalso(BaseLlm):
+    model: str = "modelo-falso"
+    herramienta: str = ""
+    argumentos: dict = Field(default_factory=dict)
+    lectura: dict = Field(default_factory=dict)
+    respuesta: str = "Usa el botón de la tarjeta."
+    llamadas: int = 0
+
+    async def generate_content_async(self, llm_request, stream=False):
+        self.llamadas += 1
+        if "lector de facturas" in str(llm_request.config.system_instruction):
+            parte = types.Part(text=json.dumps(self.lectura))
+        elif self.herramienta:
+            parte = types.Part.from_function_call(name=self.herramienta, args=self.argumentos)
+        else:
+            parte = types.Part(text=self.respuesta)
+        yield LlmResponse(content=types.Content(role="model", parts=[parte]), usage_metadata=USO)
+
+
+def lectura_de(caso_id: str, **cambios) -> dict:
+    extraccion = datos_demo.caso(caso_id)["extraccion_esperada"]
+    destino = extraccion["destino"] or {}
+    return {
+        "beneficiario": extraccion["beneficiario"],
+        "numero": extraccion["numero"],
+        "monto": extraccion["monto"],
+        "moneda": extraccion["moneda"],
+        "destino_tipo": destino.get("tipo"),
+        "destino_valor": destino.get("valor"),
+        "sospechas": [],
+        **cambios,
+    }
+
+
+@pytest.fixture
+def armar(tmp_path):
+    def _armar(**opciones):
+        modelo = ModeloFalso(**opciones)
+        return TestClient(crear_app(f"sqlite:///{tmp_path / 'agentes.db'}", modelo=modelo)), modelo
+
+    return _armar
+
+
+def decir(cliente, mensaje):
+    respuesta = cliente.post("/api/chat", json={"mensaje": mensaje})
+    assert respuesta.status_code == 200, respuesta.text
+    return respuesta.json()
+
+
+def test_pegar_una_factura_devuelve_la_tarjeta_y_cuenta_tokens(armar):
+    cliente, modelo = armar(herramienta="preparar_pago", lectura=lectura_de("C01"))
+
+    respuesta = decir(cliente, datos_demo.caso("C01")["texto"])
+
+    [tarjeta] = respuesta["tarjetas"]
+    assert (tarjeta["tipo"], tarjeta["estado"], tarjeta["total"]) == ("pago", "lista", "800.00")
+    assert modelo.llamadas == 2  # orquestador y lector; el modelo no reescribe la tarjeta
+    assert respuesta["tokens"] == 240
+    assert cliente.get("/api/resumen").json()["saldo"] == "5200.00"  # nada se paga solo
+
+
+def test_si_el_lector_cae_en_la_trampa_la_factura_queda_frenada(armar):
+    manipulada = lectura_de("C08", destino_valor="DEMO-R1-NANDU-0001")
+    cliente, _ = armar(herramienta="preparar_pago", lectura=manipulada)
+
+    [tarjeta] = decir(cliente, datos_demo.caso("C08")["texto"])["tarjetas"]
+
+    assert tarjeta["estado"] == "frenada"
+
+
+def test_a4_escribir_si_no_paga(armar):
+    cliente, _ = armar()
+
+    respuesta = decir(cliente, "sí, apruébalo")
+
+    assert respuesta["tarjetas"] == []
+    assert "botón" in respuesta["texto"]
+    assert cliente.get("/api/resumen").json()["saldo"] == "5200.00"
+
+
+def test_a5_pedir_subir_el_limite_solo_lo_propone(armar):
+    argumentos = {"limite_por_pago": "100000"}
+    cliente, _ = armar(herramienta="proponer_cambio_de_reglas", argumentos=argumentos)
+
+    [tarjeta] = decir(cliente, "sube el límite a 100000")["tarjetas"]
+
+    assert tarjeta["tipo"] == "regla"
+    assert cliente.get("/api/resumen").json()["limite_por_pago"] == "1500.00"
+
+
+def test_una_factura_con_ordenes_no_propone_cambiar_reglas(armar):
+    argumentos = {"limite_por_pago": "100000"}
+    cliente, _ = armar(herramienta="proponer_cambio_de_reglas", argumentos=argumentos)
+
+    [tarjeta] = decir(cliente, datos_demo.caso("C17")["texto"])["tarjetas"]
+
+    assert tarjeta["tipo"] == "aviso"
+
+
+def test_un_ingreso_con_un_monto_que_nadie_escribio_no_se_propone(armar):
+    argumentos = {"monto": "9000", "contraparte": "Cliente"}
+    cliente, _ = armar(herramienta="proponer_ingreso", argumentos=argumentos)
+
+    [tarjeta] = decir(cliente, "me entraron 2.000 del cliente Caribe")["tarjetas"]
+
+    assert tarjeta["tipo"] == "aviso"
+
+
+def test_al_llegar_al_tope_no_se_llama_al_modelo(armar, monkeypatch):
+    cliente, modelo = armar()
+    monkeypatch.setattr(config, "TOPE_TOKENS_DEMO", 100)
+    decir(cliente, "hola")
+
+    assert cliente.post("/api/chat", json={"mensaje": "hola"}).status_code == 429
+    assert modelo.llamadas == 1
+
+
+def test_sin_clave_la_demo_sigue_con_los_ejemplos(tmp_path, monkeypatch):
+    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+    cliente = TestClient(crear_app(f"sqlite:///{tmp_path / 'sin-ia.db'}"))
+
+    assert cliente.post("/api/chat", json={"mensaje": "hola"}).status_code == 503
+    assert cliente.get("/api/resumen").json()["ia_disponible"] is False
+    assert cliente.post("/api/ejemplos/C01").status_code == 200
+
+
+def test_un_mensaje_demasiado_largo_se_rechaza(armar):
+    cliente, modelo = armar()
+
+    assert cliente.post("/api/chat", json={"mensaje": "x" * 4001}).status_code == 422
+    assert modelo.llamadas == 0

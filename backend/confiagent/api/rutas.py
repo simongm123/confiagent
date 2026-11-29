@@ -1,15 +1,20 @@
 """Rutas HTTP. Solo traducen: la lógica vive en `servicios` y `dominio`."""
 
+import logging
+
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
 
-from .. import datos_demo
+from .. import config, datos_demo
 from ..dominio.dinero import a_centavos
 from ..dominio.texto import validar_contra_texto
+from ..observabilidad import tokens
 from ..servicios import consultas, ejecutar, proponer, visitantes
 from .dependencias import Db, DemoId
 
 router = APIRouter(prefix="/api")
+log = logging.getLogger("confiagent")
+SIN_IA = "El asistente no está disponible ahora. Prueba con los botones de ejemplo."
 
 # Facturas de ejemplo que se ofrecen como botones.
 EJEMPLOS = {
@@ -27,6 +32,10 @@ class Estricto(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+class Mensaje(Estricto):
+    mensaje: str = Field(min_length=1, max_length=config.MAX_CARACTERES_MENSAJE)
+
+
 class Confirmacion(Estricto):
     verificado: bool = False
 
@@ -41,9 +50,32 @@ class CambioReglas(Estricto):
     presupuesto_mes: str | None = Field(default=None, pattern=MONTO)
 
 
+def _resumen(sesion, demo_id: str, request: Request) -> dict:
+    return {
+        **consultas.resumen(sesion, demo_id),
+        "consumo": tokens.consumo(sesion, demo_id),
+        "ia_disponible": request.app.state.conversacion is not None,
+    }
+
+
 @router.get("/resumen")
-def resumen(demo_id: DemoId, sesion: Db):
-    return consultas.resumen(sesion, demo_id)
+def resumen(demo_id: DemoId, sesion: Db, request: Request):
+    return _resumen(sesion, demo_id, request)
+
+
+@router.post("/chat")
+async def chat(datos: Mensaje, demo_id: DemoId, request: Request):
+    conversacion = request.app.state.conversacion
+    if conversacion is None:
+        raise HTTPException(503, SIN_IA)
+    try:
+        return await conversacion.responder(demo_id, datos.mensaje)
+    except tokens.TopeAlcanzado as error:
+        raise HTTPException(429, str(error)) from error
+    except Exception as error:
+        # El tipo de error basta para depurar; el mensaje del usuario no va a los registros.
+        log.error("Fallo del asistente: %s", type(error).__name__)
+        raise HTTPException(503, SIN_IA) from error
 
 
 @router.get("/movimientos")
@@ -103,9 +135,9 @@ def rechazar(propuesta_id: str, demo_id: DemoId, sesion: Db):
 
 
 @router.post("/reiniciar")
-def reiniciar(demo_id: DemoId, sesion: Db):
+def reiniciar(demo_id: DemoId, sesion: Db, request: Request):
     visitantes.reiniciar(sesion, demo_id)
-    return consultas.resumen(sesion, demo_id)
+    return _resumen(sesion, demo_id, request)
 
 
 def _validar(funcion, *argumentos):

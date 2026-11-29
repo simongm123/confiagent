@@ -17,3 +17,17 @@ FRONTEND_DIST = Path(os.getenv("FRONTEND_DIST", RAIZ_BACKEND.parent / "frontend"
 
 MINUTOS_VIGENCIA_PROPUESTA = 15
 MAX_CARACTERES_MENSAJE = 4000
+
+# Modelo y precios (USD por millón de tokens) para el costo estimado.
+MODELO = os.getenv("MODELO") or "gemini-3.5-flash-lite"
+PRECIO_ENTRADA = float(os.getenv("PRECIO_ENTRADA") or 0.30)
+PRECIO_SALIDA = float(os.getenv("PRECIO_SALIDA") or 2.50)
+
+# Topes para que una demo pública no vacíe la clave.
+TOPE_TOKENS_DEMO = int(os.getenv("TOPE_TOKENS_DEMO") or 60_000)
+TOPE_TOKENS_DIA = int(os.getenv("TOPE_TOKENS_DIA") or 1_500_000)
+# Interruptor: apaga la IA y deja solo los ejemplos ya leídos.
+IA_ACTIVA = (os.getenv("IA_ACTIVA") or "true").lower() == "true"
+
+# Nunca guardar el texto de las facturas en las trazas.
+os.environ.setdefault("ADK_CAPTURE_MESSAGE_CONTENT_IN_SPANS", "false")
