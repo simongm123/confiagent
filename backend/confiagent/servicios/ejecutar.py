@@ -1,0 +1,155 @@
+"""Lo único que mueve plata o cambia reglas. Se llama desde el botón de la persona, nunca desde un agente."""
+
+from sqlalchemy import select, update
+from sqlalchemy.orm import Session
+
+from .. import datos_demo
+from ..db.modelos import Beneficiario, Demo, Evento, Factura, Movimiento, Propuesta, Regla, ahora
+from ..dominio.dinero import formato
+from ..dominio.juez import evaluar
+from ..dominio.modelos import Destino, Estado, Lectura, clave_nombre, clave_numero
+from ..pagos.puerta import PuertaDePagos
+from .consultas import contexto as leer_contexto
+from .proponer import motivos_explicados
+
+
+class Rechazo(Exception):
+    """La operación no se hizo. El mensaje es para la persona."""
+
+
+def _tomar(sesion: Session, demo_id: str, propuesta_id: str) -> Propuesta:
+    # La actualización bloquea la demo: dos confirmaciones simultáneas van en fila.
+    sesion.execute(update(Demo).where(Demo.id == demo_id).values(version=Demo.version + 1))
+    propuesta = sesion.scalar(
+        select(Propuesta)
+        .where(Propuesta.id == propuesta_id, Propuesta.demo_id == demo_id)
+        .execution_options(populate_existing=True)
+    )
+    if propuesta is None:
+        raise Rechazo("No encontré esa propuesta.")
+    return propuesta
+
+
+def confirmar(
+    sesion: Session, demo_id: str, propuesta_id: str, verificado: bool, puerta: PuertaDePagos
+) -> dict:
+    """Todo o nada: si algo falla, no queda nada a medias."""
+    try:
+        propuesta = _tomar(sesion, demo_id, propuesta_id)
+        if propuesta.estado == "ejecutada":
+            sesion.rollback()
+            return {"repetido": True, "mensaje": "Esto ya estaba confirmado. No se repitió."}
+        if propuesta.estado != "pendiente":
+            raise Rechazo("Esa propuesta ya se rechazó.")
+        if ahora() > propuesta.vence:
+            raise Rechazo("La propuesta venció. Vuelve a pedirla.")
+
+        if propuesta.tipo == "pago":
+            mensaje = _pagar(sesion, demo_id, propuesta, verificado, puerta)
+        elif propuesta.tipo == "ingreso":
+            mensaje = _ingresar(sesion, demo_id, propuesta)
+        else:
+            mensaje = _cambiar_reglas(sesion, demo_id, propuesta)
+
+        propuesta.estado = "ejecutada"
+        sesion.add(Evento(demo_id=demo_id, accion=f"aprobado_{propuesta.tipo}", detalle=mensaje))
+        sesion.commit()
+        return {"repetido": False, "mensaje": mensaje}
+    except Exception:
+        sesion.rollback()
+        raise
+
+
+def _pagar(
+    sesion: Session, demo_id: str, propuesta: Propuesta, verificado: bool, puerta: PuertaDePagos
+) -> str:
+    factura = sesion.get(Factura, propuesta.factura_id)
+    destino = Destino(factura.destino_tipo, factura.destino_valor) if factura.destino_tipo else None
+    lectura = Lectura(
+        factura.beneficiario, factura.numero, factura.monto, factura.moneda, destino,
+        tuple(factura.sospechas),
+    )
+    # Se revisa otra vez: el saldo, el presupuesto, las reglas o los pagos pueden haber cambiado.
+    actual = leer_contexto(sesion, demo_id)
+    veredicto = evaluar(lectura, actual)
+    explicados = motivos_explicados(lectura, actual, veredicto)
+
+    if veredicto.estado == Estado.FRENADA:
+        raise Rechazo("No se puede pagar. " + " ".join(m["texto"] for m in explicados))
+    if veredicto.estado == Estado.POR_VERIFICAR:
+        vistos = {m["codigo"] for m in factura.motivos}
+        if not verificado or not {m.value for m in veredicto.motivos} <= vistos:
+            raise Rechazo("Falta verificar antes de pagar. " + " ".join(m["texto"] for m in explicados))
+
+    movimiento = Movimiento(
+        demo_id=demo_id,
+        fecha=datos_demo.hoy(),
+        tipo="pago",
+        contraparte=lectura.beneficiario,
+        clave_beneficiario=clave_nombre(lectura.beneficiario),
+        numero=lectura.numero,
+        clave_numero=clave_numero(lectura.numero),
+        monto=lectura.monto,
+        comision=veredicto.comision,
+        factura_id=factura.id,
+        origen=puerta.origen,
+    )
+    sesion.add(movimiento)
+    sesion.flush()
+    movimiento.referencia = puerta.enviar(destino, lectura.monto, veredicto.comision, propuesta.id)
+
+    if clave_nombre(lectura.beneficiario) not in actual.beneficiarios:
+        sesion.add(
+            Beneficiario(
+                demo_id=demo_id,
+                clave=clave_nombre(lectura.beneficiario),
+                nombre=lectura.beneficiario,
+                destino_tipo=destino.tipo,
+                destino_valor=destino.valor,
+            )
+        )
+    factura.situacion = "pagada"
+    return (
+        f"Pagué {formato(lectura.monto)} a {lectura.beneficiario} por la factura {lectura.numero}, "
+        f"que aprobaste. Comisión: {formato(veredicto.comision)}. "
+        f"Quedan {formato(actual.saldo - veredicto.total)}. Pago simulado ({movimiento.referencia})."
+    )
+
+
+def _ingresar(sesion: Session, demo_id: str, propuesta: Propuesta) -> str:
+    monto, contraparte = propuesta.datos["monto"], propuesta.datos["contraparte"]
+    sesion.add(
+        Movimiento(
+            demo_id=demo_id, fecha=datos_demo.hoy(), tipo="ingreso", contraparte=contraparte, monto=monto
+        )
+    )
+    sesion.flush()
+    saldo = leer_contexto(sesion, demo_id).saldo
+    return f"Registré el ingreso de {formato(monto)} de {contraparte}. Saldo: {formato(saldo)}."
+
+
+def _cambiar_reglas(sesion: Session, demo_id: str, propuesta: Propuesta) -> str:
+    reglas = sesion.get(Regla, demo_id)
+    for nombre in ("limite_por_pago", "presupuesto_mes"):
+        if nombre in propuesta.datos:
+            setattr(reglas, nombre, propuesta.datos[nombre])
+    sesion.flush()
+    limite = formato(reglas.limite_por_pago) if reglas.limite_por_pago else "sin definir"
+    presupuesto = formato(reglas.presupuesto_mes) if reglas.presupuesto_mes else "sin definir"
+    return f"Reglas actualizadas. Límite por pago: {limite}. Presupuesto del mes: {presupuesto}."
+
+
+def rechazar(sesion: Session, demo_id: str, propuesta_id: str) -> dict:
+    try:
+        propuesta = _tomar(sesion, demo_id, propuesta_id)
+        if propuesta.estado == "ejecutada":
+            raise Rechazo("Eso ya se había confirmado; no se puede rechazar.")
+        propuesta.estado = "rechazada"
+        if propuesta.factura_id:
+            sesion.get(Factura, propuesta.factura_id).situacion = "rechazada"
+        sesion.add(Evento(demo_id=demo_id, accion=f"rechazado_{propuesta.tipo}", detalle=propuesta_id))
+        sesion.commit()
+        return {"mensaje": "Rechazado. No se movió plata ni cambió nada."}
+    except Exception:
+        sesion.rollback()
+        raise
