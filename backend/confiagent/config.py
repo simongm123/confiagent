@@ -24,6 +24,7 @@ PRECIO_ENTRADA = float(os.getenv("PRECIO_ENTRADA") or 0.30)
 PRECIO_SALIDA = float(os.getenv("PRECIO_SALIDA") or 2.50)
 
 # Topes para que una demo pública no vacíe la clave.
+MAX_TOKENS_SALIDA = int(os.getenv("MAX_TOKENS_SALIDA") or 2048)
 TOPE_TOKENS_DEMO = int(os.getenv("TOPE_TOKENS_DEMO") or 60_000)
 TOPE_TOKENS_DIA = int(os.getenv("TOPE_TOKENS_DIA") or 1_500_000)
 # Interruptor: apaga la IA y deja solo los ejemplos ya leídos.

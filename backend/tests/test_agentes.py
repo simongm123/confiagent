@@ -26,9 +26,11 @@ class ModeloFalso(BaseLlm):
     lectura: dict = Field(default_factory=dict)
     respuesta: str = "Usa el botón de la tarjeta."
     llamadas: int = 0
+    topes: list = Field(default_factory=list)
 
     async def generate_content_async(self, llm_request, stream=False):
         self.llamadas += 1
+        self.topes.append(llm_request.config.max_output_tokens)
         if "lector de facturas" in str(llm_request.config.system_instruction):
             parte = types.Part(text=json.dumps(self.lectura))
         elif self.herramienta:
@@ -76,6 +78,7 @@ def test_pegar_una_factura_devuelve_la_tarjeta_y_cuenta_tokens(armar):
     [tarjeta] = respuesta["tarjetas"]
     assert (tarjeta["tipo"], tarjeta["estado"], tarjeta["total"]) == ("pago", "lista", "800.00")
     assert modelo.llamadas == 2  # orquestador y lector; el modelo no reescribe la tarjeta
+    assert modelo.topes == [config.MAX_TOKENS_SALIDA] * 2  # ninguna respuesta sin tope
     assert respuesta["tokens"] == 240
     assert cliente.get("/api/resumen").json()["saldo"] == "5200.00"  # nada se paga solo
 

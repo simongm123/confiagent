@@ -9,6 +9,7 @@ from google.adk.sessions import InMemorySessionService
 from google.genai import types
 from pydantic import BaseModel
 
+from .. import config
 from ..dominio.dinero import a_centavos
 from ..dominio.modelos import Destino, Lectura
 
@@ -64,6 +65,7 @@ class Lector:
             output_schema=FacturaLeida,
             include_contents="none",
             after_model_callback=despues_del_modelo,
+            generate_content_config=types.GenerateContentConfig(max_output_tokens=config.MAX_TOKENS_SALIDA),
         )
         self.runner = Runner(app_name="confiagent", agent=agente, session_service=self.sesiones)
 

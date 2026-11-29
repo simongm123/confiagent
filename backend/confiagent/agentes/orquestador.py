@@ -7,6 +7,7 @@ from google.adk.runners import Runner
 from google.adk.sessions import InMemorySessionService
 from google.genai import types
 
+from .. import config
 from ..observabilidad import tokens
 from .herramientas import crear_herramientas
 from .lector import Lector
@@ -36,6 +37,7 @@ class Conversacion:
             tools=crear_herramientas(fabrica, Lector(modelo, registrar)),
             include_contents="none",  # cada mensaje se entiende solo: menos costo y menos arrastre
             after_model_callback=registrar,
+            generate_content_config=types.GenerateContentConfig(max_output_tokens=config.MAX_TOKENS_SALIDA),
         )
         self.fabrica = fabrica
         self.sesiones = InMemorySessionService()
