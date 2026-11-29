@@ -3,11 +3,13 @@ import type { BitacoraData } from "../types";
 const ACCIONES: Record<string, { etiqueta: string; color: string }> = {
   aprobado_pago: { etiqueta: "Pago aprobado", color: "bg-emerald-500/10 text-emerald-300" },
   aprobado_ingreso: { etiqueta: "Ingreso registrado", color: "bg-emerald-500/10 text-emerald-300" },
+  aprobado_proveedor: { etiqueta: "Proveedor agregado", color: "bg-emerald-500/10 text-emerald-300" },
   aprobado_regla: { etiqueta: "Regla actualizada", color: "bg-emerald-500/10 text-emerald-300" },
   por_verificar: { etiqueta: "Por verificar", color: "bg-amber-500/10 text-amber-300" },
   frenada: { etiqueta: "Pago frenado", color: "bg-rose-500/15 text-rose-300" },
   rechazado_pago: { etiqueta: "Pago rechazado", color: "bg-alto text-suave" },
   rechazado_ingreso: { etiqueta: "Ingreso rechazado", color: "bg-alto text-suave" },
+  rechazado_proveedor: { etiqueta: "Proveedor rechazado", color: "bg-alto text-suave" },
   rechazado_regla: { etiqueta: "Regla rechazada", color: "bg-alto text-suave" },
 };
 

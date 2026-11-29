@@ -9,8 +9,7 @@ import type {
   RespuestaChat,
   Resumen,
   TarjetaPago,
-  TarjetaPropuesta,
-} from "./types";
+  TarjetaPropuesta, Proveedor, ProveedorNuevo } from "./types";
 
 export class ErrorApi extends Error {
   constructor(
@@ -59,6 +58,8 @@ export function crearApi(perfil: Perfil = "agencia") {
     prepararEjemplo: (id: string) => pedir<TarjetaPago>(perfil, `/ejemplos/${id}`, undefined, "POST"),
     proponerRegla: (datos: { limite_por_pago?: string | null; presupuesto_mes?: string | null }) =>
       pedir<TarjetaPropuesta>(perfil, "/reglas/proponer", datos),
+    proveedores: () => pedir<Proveedor[]>(perfil, "/proveedores"),
+    proponerProveedor: (datos: ProveedorNuevo) => pedir<TarjetaPropuesta>(perfil, "/proveedores/proponer", datos),
     chat: (mensaje: string) => pedir<RespuestaChat>(perfil, "/chat", { mensaje }),
     confirmar: (id: string, verificado: boolean) =>
       pedir<{ mensaje: string }>(perfil, `/propuestas/${id}/confirmar`, { verificado }),

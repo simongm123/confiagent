@@ -22,6 +22,7 @@ from ..dominio.modelos import Destino, Estado, Lectura, clave_nombre, clave_nume
 from ..pagos.puerta import PuertaDePagos
 from . import auditoria
 from .consultas import contexto as leer_contexto
+from .consultas import problema_proveedor
 from .proponer import motivos_explicados
 
 
@@ -60,6 +61,8 @@ def confirmar(
             mensaje = _pagar(sesion, demo_id, propuesta, verificado, puerta)
         elif propuesta.tipo == "ingreso":
             mensaje = _ingresar(sesion, demo_id, propuesta)
+        elif propuesta.tipo == "proveedor":
+            mensaje = _agregar_proveedor(sesion, demo_id, propuesta)
         else:
             mensaje = _cambiar_reglas(sesion, demo_id, propuesta)
 
@@ -173,6 +176,15 @@ def _cambiar_reglas(sesion: Session, demo_id: str, propuesta: Propuesta) -> str:
     return f"Reglas actualizadas. Límite por pago: {limite}. Presupuesto del mes: {presupuesto}."
 
 
+def _agregar_proveedor(sesion: Session, demo_id: str, propuesta: Propuesta) -> str:
+    datos = propuesta.datos
+    problema = problema_proveedor(sesion, demo_id, datos["nombre"], datos["dominio_correo"])
+    if problema:
+        raise Rechazo(problema)
+    sesion.add(Beneficiario(demo_id=demo_id, clave=clave_nombre(datos["nombre"]), **datos))
+    return f"Agregué a {datos['nombre']} a tus proveedores de confianza."
+
+
 def _detalle_rechazo(sesion: Session, propuesta: Propuesta) -> str:
     if propuesta.factura_id:
         factura = sesion.get(Factura, propuesta.factura_id)
@@ -182,6 +194,8 @@ def _detalle_rechazo(sesion: Session, propuesta: Propuesta) -> str:
             return f"Factura {factura.numero or 'sin número'} de {factura.beneficiario or 'sin beneficiario'}{extra}"
     if propuesta.tipo == "ingreso":
         return f"Ingreso de {formato(propuesta.datos['monto'])} de {propuesta.datos['contraparte']}"
+    if propuesta.tipo == "proveedor":
+        return f"Proveedor {propuesta.datos['nombre']}"
     return "Cambio de reglas rechazado"
 
 

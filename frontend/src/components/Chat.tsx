@@ -27,14 +27,14 @@ function VerTarjeta({
       />
     );
   }
-  if (tarjeta.tipo === "ingreso" || tarjeta.tipo === "regla") {
+  if (tarjeta.tipo === "ingreso" || tarjeta.tipo === "regla" || tarjeta.tipo === "proveedor") {
     return (
       <article className="space-y-3 rounded-xl bg-tarjeta p-4">
         <p className="text-sm">{tarjeta.texto}</p>
         <Decision
           perfil={perfil}
           propuestaId={tarjeta.propuesta_id}
-          accion={tarjeta.tipo === "ingreso" ? "Registrar ingreso" : "Cambiar regla"}
+          accion={{ ingreso: "Registrar ingreso", regla: "Cambiar regla", proveedor: "Agregar proveedor" }[tarjeta.tipo]}
           resumen={`${tarjeta.texto} ¿Confirmas?`}
           puede
           alTerminar={alTerminar}

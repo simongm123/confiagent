@@ -74,7 +74,14 @@ export type BitacoraData = {
   eventos: EventoAuditoria[];
 };
 
-export type TarjetaPropuesta = { tipo: "ingreso" | "regla"; propuesta_id: string; texto: string };
+export type TarjetaPropuesta = { tipo: "ingreso" | "regla" | "proveedor"; propuesta_id: string; texto: string };
+export type Proveedor = { nombre: string; destino: Destino; dominio_correo: string; pagos: number };
+export type ProveedorNuevo = {
+  nombre: string;
+  destino_tipo: Destino["tipo"];
+  destino_valor: string;
+  dominio_correo: string;
+};
 
 export type TarjetaTexto = { tipo: "aviso" | "resumen" | "movimientos"; texto: string };
 

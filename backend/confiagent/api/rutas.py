@@ -59,6 +59,13 @@ class CambioReglas(Estricto):
     presupuesto_mes: str | None = Field(default=None, pattern=MONTO)
 
 
+class ProveedorIn(Estricto):
+    nombre: str = Field(min_length=1, max_length=200)
+    destino_tipo: str = Field(pattern=r"^(belotag|red_1|red_2)$")
+    destino_valor: str = Field(min_length=1, max_length=200)
+    dominio_correo: str = Field(default="", max_length=253)
+
+
 class ProyectoIn(Estricto):
     cliente: str = Field(min_length=1, max_length=200)
     nombre: str = Field(min_length=1, max_length=200)
@@ -190,6 +197,25 @@ def preparar_ejemplo(caso_id: str, demo_id: DemoId, sesion: Db, perfil: Perfil):
 @router.post("/ingresos/proponer")
 def proponer_ingreso(datos: Ingreso, demo_id: DemoId, sesion: Db):
     return _validar(proponer.proponer_ingreso, sesion, demo_id, a_centavos(datos.monto), datos.contraparte)
+
+
+@router.get("/proveedores")
+def proveedores(demo_id: DemoId, sesion: Db):
+    return consultas.proveedores(sesion, demo_id)
+
+
+@router.post("/proveedores/proponer")
+def proponer_proveedor(datos: ProveedorIn, demo_id: DemoId, sesion: Db):
+    """Solo propone. Entra a la libreta cuando la persona confirma la tarjeta."""
+    return _validar(
+        proponer.proponer_proveedor,
+        sesion,
+        demo_id,
+        datos.nombre,
+        datos.destino_tipo,
+        datos.destino_valor,
+        datos.dominio_correo,
+    )
 
 
 @router.post("/reglas/proponer")

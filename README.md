@@ -11,6 +11,9 @@ Para probarla: la primera pantalla ofrece tres recorridos de un toque; en «Ver 
 
 ## Qué hace
 
+- **Ajustes:** la persona ve y cambia su límite por pago y presupuesto, y consulta o agrega proveedores de
+  confianza. Todo crea una tarjeta que se confirma con botón. La IA no puede agregar proveedores; la cuenta de
+  uno existente no se cambia desde ahí y no se acepta un dominio que imite al de otro.
 - **Recorrido del pago** en cada tarjeta: reglas, tu aprobación, aprobación en Belo (aún no conectada) y envío
   (hoy simulado).
 - **Plan del freelancer:** proyectos por cobrar con su fecha, gastos fijos, metas (solo anotadas, no separan

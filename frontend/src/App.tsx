@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { crearApi, ErrorApi, textoDePdf } from "./api";
+import { Ajustes } from "./components/Ajustes";
 import { Atacar } from "./components/Atacar";
 import { Bienvenida } from "./components/Bienvenida";
 import { Bitacora } from "./components/Bitacora";
@@ -38,7 +39,7 @@ export default function App() {
   const [avisoPdf, setAvisoPdf] = useState("");
   const [verEjemplos, setVerEjemplos] = useState(false);
   const [pensando, setPensando] = useState(false);
-  const [panel, setPanel] = useState<"ninguno" | "movimientos" | "bitacora" | "atacar">("ninguno");
+  const [panel, setPanel] = useState<"ninguno" | "movimientos" | "bitacora" | "atacar" | "ajustes">("ninguno");
   const [sinConexion, setSinConexion] = useState(false);
   const siguienteId = useRef(1);
   const clienteApi = useMemo(() => crearApi(perfil), [perfil]);
@@ -227,13 +228,16 @@ export default function App() {
           >
             Bitácora{bitacora.total > 0 ? ` (${bitacora.total})` : ""}
           </button>
+          <button className={boton} onClick={() => setPanel((p) => (p === "ajustes" ? "ninguno" : "ajustes"))}>
+            Ajustes
+          </button>
           <button className={boton} onClick={reiniciar}>
             Reiniciar
           </button>
         </div>
       </header>
 
-      {resumen && <Cifras resumen={resumen} />}
+      {resumen && <Cifras resumen={resumen} alAjustar={() => setPanel("ajustes")} />}
       {sinConexion && <p role="alert" className="rounded-lg bg-rose-500/10 p-3 text-sm text-rose-200">No puedo conectar con el servidor.</p>}
 
       <div className="flex min-h-0 flex-1 gap-3">
@@ -371,6 +375,18 @@ export default function App() {
         )}
         {panel === "movimientos" && <Movimientos filas={filas} alCerrar={() => setPanel("ninguno")} />}
         {panel === "bitacora" && <Bitacora datos={bitacora} alCerrar={() => setPanel("ninguno")} />}
+        {panel === "ajustes" && resumen && (
+          <Ajustes
+            key={perfil}
+            perfil={perfil}
+            resumen={resumen}
+            alProponer={(tarjeta) => {
+              agregarPropuestaRegla(tarjeta);
+              setPanel("ninguno");
+            }}
+            alCerrar={() => setPanel("ninguno")}
+          />
+        )}
         {panel === "atacar" && (
           <Atacar
             perfil={perfil}

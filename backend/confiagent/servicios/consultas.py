@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from .. import datos_demo
 from ..db.modelos import Beneficiario, Factura, Movimiento, Propuesta, Regla, ahora
+from ..dominio.correo import imita_a
 from ..dominio.dinero import a_texto
 from ..dominio.modelos import Contexto, Destino, PagoPrevio, Reglas, clave_nombre, clave_numero
 
@@ -16,6 +17,39 @@ def _movimientos(sesion: Session, demo_id: str) -> list[Movimiento]:
 
 def _signo(movimiento: Movimiento) -> int:
     return -(movimiento.monto + movimiento.comision) if movimiento.tipo == "pago" else movimiento.monto
+
+
+def _beneficiarios(sesion: Session, demo_id: str) -> list[Beneficiario]:
+    return list(sesion.scalars(select(Beneficiario).where(Beneficiario.demo_id == demo_id)))
+
+
+def proveedores(sesion: Session, demo_id: str) -> list[dict]:
+    """La libreta de proveedores de confianza, con cuántas veces se le ha pagado a cada uno."""
+    pagados = [m.clave_beneficiario for m in _movimientos(sesion, demo_id) if m.tipo == "pago"]
+    return [
+        {
+            "nombre": b.nombre,
+            "destino": {"tipo": b.destino_tipo, "valor": b.destino_valor},
+            "dominio_correo": b.dominio_correo,
+            "pagos": pagados.count(b.clave),
+        }
+        for b in sorted(_beneficiarios(sesion, demo_id), key=lambda b: b.clave)
+    ]
+
+
+def problema_proveedor(sesion: Session, demo_id: str, nombre: str, dominio: str) -> str | None:
+    """Por qué no se puede agregar ese proveedor. Se revisa al proponer y otra vez al confirmar."""
+    conocidos = _beneficiarios(sesion, demo_id)
+    repetido = next((b for b in conocidos if b.clave == clave_nombre(nombre)), None)
+    if repetido:
+        return (
+            f"{repetido.nombre} ya está en tu libreta. Cambiar su cuenta no se hace desde aquí: "
+            "es lo que busca un estafador."
+        )
+    imitado = imita_a(dominio, [b.dominio_correo for b in conocidos if b.dominio_correo]) if dominio else None
+    if imitado:
+        return f"El dominio {dominio} se parece a {imitado}, de otro proveedor. Revísalo letra por letra."
+    return None
 
 
 def contexto(sesion: Session, demo_id: str) -> Contexto:

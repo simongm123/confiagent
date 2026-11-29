@@ -1,5 +1,6 @@
 """Crea propuestas. Nada de lo que hay aquí mueve plata ni cambia reglas."""
 
+import re
 import secrets
 from datetime import timedelta
 
@@ -13,6 +14,7 @@ from ..dominio.juez import contrafactual, evaluar, explicar
 from ..dominio.modelos import Contexto, Destino, Estado, Lectura, Veredicto, clave_nombre
 from . import auditoria
 from .consultas import contexto as leer_contexto
+from .consultas import problema_proveedor
 
 
 def _propuesta(sesion: Session, demo_id: str, tipo: str, datos: dict, factura_id: int | None = None):
@@ -161,4 +163,37 @@ def proponer_regla(sesion: Session, demo_id: str, limite: int | None, presupuest
         "propuesta_id": propuesta.id,
         "cambios": {nombre: a_texto(valor) for nombre, valor in cambios.items()},
         "texto": "Cambiar " + " y ".join(f"{nombres[n]} a {formato(v)}" for n, v in cambios.items()) + ".",
+    }
+
+
+_DOMINIO = re.compile(r"[a-z0-9-]+(\.[a-z0-9-]+)+")
+NOMBRE_DESTINO = {"belotag": "Belotag", "red_1": "Red 1", "red_2": "Red 2"}
+
+
+def proponer_proveedor(
+    sesion: Session, demo_id: str, nombre: str, destino_tipo: str, destino_valor: str, dominio: str
+) -> dict:
+    """Solo la llama el formulario de la persona. La IA no tiene una herramienta para esto."""
+    nombre, valor = " ".join(nombre.split()), destino_valor.strip()
+    dominio = dominio.strip().lower().lstrip("@")
+    if not clave_nombre(nombre):
+        raise ValueError("Escribe el nombre del proveedor.")
+    if not valor or any(letra.isspace() for letra in valor):
+        raise ValueError("La cuenta no puede ir vacía ni tener espacios.")
+    if dominio and not _DOMINIO.fullmatch(dominio):
+        raise ValueError("El dominio del correo va así: empresa.com")
+    problema = problema_proveedor(sesion, demo_id, nombre, dominio)
+    if problema:
+        raise ValueError(problema)
+    datos = {"nombre": nombre, "destino_tipo": destino_tipo, "destino_valor": valor, "dominio_correo": dominio}
+    propuesta = _propuesta(sesion, demo_id, "proveedor", datos)
+    sesion.commit()
+    correo = f", correo @{dominio}" if dominio else ""
+    return {
+        "tipo": "proveedor",
+        "propuesta_id": propuesta.id,
+        "texto": (
+            f"Agregar a {nombre} como proveedor de confianza ({NOMBRE_DESTINO[destino_tipo]} · {valor}{correo}). "
+            "Comprueba la cuenta por un contacto que ya tenías."
+        ),
     }
