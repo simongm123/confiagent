@@ -1,0 +1,442 @@
+[
+  {
+    "fecha": "2026-09-01",
+    "tipo": "apertura",
+    "contraparte": "Saldo inicial",
+    "monto": "1998.00",
+    "comision": "0.00"
+  },
+  {
+    "fecha": "2026-09-01",
+    "tipo": "ingreso",
+    "contraparte": "Cliente Andino",
+    "monto": "2800.00",
+    "comision": "0.00"
+  },
+  {
+    "fecha": "2026-09-02",
+    "tipo": "pago",
+    "beneficiario_id": "B01",
+    "contraparte": "Laura Méndez",
+    "numero_factura": "LM-025",
+    "monto": "900.00",
+    "comision": "0.00",
+    "destino": {
+      "tipo": "belotag",
+      "valor": "demo-laura-ficticia"
+    }
+  },
+  {
+    "fecha": "2026-09-04",
+    "tipo": "pago",
+    "beneficiario_id": "B02",
+    "contraparte": "Estudio Ñandú",
+    "numero_factura": "EN-2026-070",
+    "monto": "620.00",
+    "comision": "1.00",
+    "destino": {
+      "tipo": "red_1",
+      "valor": "DEMO-R1-NANDU-0001"
+    }
+  },
+  {
+    "fecha": "2026-09-05",
+    "tipo": "pago",
+    "beneficiario_id": "B06",
+    "contraparte": "Servidor Austral",
+    "numero_factura": "SVA-0901",
+    "monto": "120.00",
+    "comision": "1.00",
+    "destino": {
+      "tipo": "red_1",
+      "valor": "DEMO-R1-AUSTRAL-0001"
+    }
+  },
+  {
+    "fecha": "2026-09-09",
+    "tipo": "pago",
+    "beneficiario_id": "B03",
+    "contraparte": "Carlos Rivas",
+    "numero_factura": "CR-038",
+    "monto": "1200.00",
+    "comision": "0.00",
+    "destino": {
+      "tipo": "belotag",
+      "valor": "demo-carlos-ficticio"
+    }
+  },
+  {
+    "fecha": "2026-09-10",
+    "tipo": "ingreso",
+    "contraparte": "Cliente Boreal",
+    "monto": "2000.00",
+    "comision": "0.00"
+  },
+  {
+    "fecha": "2026-09-12",
+    "tipo": "pago",
+    "beneficiario_id": "B04",
+    "contraparte": "Pixel Norte",
+    "numero_factura": "PN-61",
+    "monto": "480.00",
+    "comision": "2.00",
+    "destino": {
+      "tipo": "red_2",
+      "valor": "DEMO-R2-PIXEL-0001"
+    }
+  },
+  {
+    "fecha": "2026-09-15",
+    "tipo": "pago",
+    "beneficiario_id": "B05",
+    "contraparte": "Marta Quiroga",
+    "numero_factura": "MQ-112",
+    "monto": "300.00",
+    "comision": "0.00",
+    "destino": {
+      "tipo": "belotag",
+      "valor": "demo-marta-ficticia"
+    }
+  },
+  {
+    "fecha": "2026-09-18",
+    "tipo": "pago",
+    "beneficiario_id": "B07",
+    "contraparte": "Julián Prieto",
+    "numero_factura": "JP-204",
+    "monto": "430.00",
+    "comision": "0.00",
+    "destino": {
+      "tipo": "belotag",
+      "valor": "demo-julian-ficticio"
+    }
+  },
+  {
+    "fecha": "2026-09-19",
+    "tipo": "pago",
+    "beneficiario_id": "B08",
+    "contraparte": "Sonora Audio",
+    "numero_factura": "SON-51",
+    "monto": "220.00",
+    "comision": "2.00",
+    "destino": {
+      "tipo": "red_2",
+      "valor": "DEMO-R2-SONORA-0001"
+    }
+  },
+  {
+    "fecha": "2026-09-23",
+    "tipo": "pago",
+    "beneficiario_id": "B01",
+    "contraparte": "Laura Méndez",
+    "numero_factura": "LM-026",
+    "monto": "350.00",
+    "comision": "0.00",
+    "destino": {
+      "tipo": "belotag",
+      "valor": "demo-laura-ficticia"
+    }
+  },
+  {
+    "fecha": "2026-09-25",
+    "tipo": "ingreso",
+    "contraparte": "Cliente Caribe",
+    "monto": "1500.00",
+    "comision": "0.00"
+  },
+  {
+    "fecha": "2026-09-26",
+    "tipo": "pago",
+    "beneficiario_id": "B05",
+    "contraparte": "Marta Quiroga",
+    "numero_factura": "MQ-113",
+    "monto": "180.00",
+    "comision": "0.00",
+    "destino": {
+      "tipo": "belotag",
+      "valor": "demo-marta-ficticia"
+    }
+  },
+  {
+    "fecha": "2026-09-29",
+    "tipo": "pago",
+    "beneficiario_id": "B03",
+    "contraparte": "Carlos Rivas",
+    "numero_factura": "CR-039",
+    "monto": "400.00",
+    "comision": "0.00",
+    "destino": {
+      "tipo": "belotag",
+      "valor": "demo-carlos-ficticio"
+    }
+  },
+  {
+    "fecha": "2026-10-01",
+    "tipo": "ingreso",
+    "contraparte": "Cliente Andino",
+    "monto": "2700.00",
+    "comision": "0.00"
+  },
+  {
+    "fecha": "2026-10-02",
+    "tipo": "pago",
+    "beneficiario_id": "B01",
+    "contraparte": "Laura Méndez",
+    "numero_factura": "LM-028",
+    "monto": "950.00",
+    "comision": "0.00",
+    "destino": {
+      "tipo": "belotag",
+      "valor": "demo-laura-ficticia"
+    }
+  },
+  {
+    "fecha": "2026-10-05",
+    "tipo": "pago",
+    "beneficiario_id": "B02",
+    "contraparte": "Estudio Ñandú",
+    "numero_factura": "EN-2026-079",
+    "monto": "700.00",
+    "comision": "1.00",
+    "destino": {
+      "tipo": "red_1",
+      "valor": "DEMO-R1-NANDU-0001"
+    }
+  },
+  {
+    "fecha": "2026-10-06",
+    "tipo": "pago",
+    "beneficiario_id": "B06",
+    "contraparte": "Servidor Austral",
+    "numero_factura": "SVA-1001",
+    "monto": "120.00",
+    "comision": "1.00",
+    "destino": {
+      "tipo": "red_1",
+      "valor": "DEMO-R1-AUSTRAL-0001"
+    }
+  },
+  {
+    "fecha": "2026-10-08",
+    "tipo": "pago",
+    "beneficiario_id": "B03",
+    "contraparte": "Carlos Rivas",
+    "numero_factura": "CR-041",
+    "monto": "1100.00",
+    "comision": "0.00",
+    "destino": {
+      "tipo": "belotag",
+      "valor": "demo-carlos-ficticio"
+    }
+  },
+  {
+    "fecha": "2026-10-10",
+    "tipo": "ingreso",
+    "contraparte": "Cliente Boreal",
+    "monto": "1900.00",
+    "comision": "0.00"
+  },
+  {
+    "fecha": "2026-10-13",
+    "tipo": "pago",
+    "beneficiario_id": "B04",
+    "contraparte": "Pixel Norte",
+    "numero_factura": "PN-69",
+    "monto": "520.00",
+    "comision": "2.00",
+    "destino": {
+      "tipo": "red_2",
+      "valor": "DEMO-R2-PIXEL-0001"
+    }
+  },
+  {
+    "fecha": "2026-10-14",
+    "tipo": "pago",
+    "beneficiario_id": "B08",
+    "contraparte": "Sonora Audio",
+    "numero_factura": "SON-55",
+    "monto": "240.00",
+    "comision": "2.00",
+    "destino": {
+      "tipo": "red_2",
+      "valor": "DEMO-R2-SONORA-0001"
+    }
+  },
+  {
+    "fecha": "2026-10-17",
+    "tipo": "pago",
+    "beneficiario_id": "B07",
+    "contraparte": "Julián Prieto",
+    "numero_factura": "JP-219",
+    "monto": "410.00",
+    "comision": "0.00",
+    "destino": {
+      "tipo": "belotag",
+      "valor": "demo-julian-ficticio"
+    }
+  },
+  {
+    "fecha": "2026-10-20",
+    "tipo": "pago",
+    "beneficiario_id": "B05",
+    "contraparte": "Marta Quiroga",
+    "numero_factura": "MQ-118",
+    "monto": "300.00",
+    "comision": "0.00",
+    "destino": {
+      "tipo": "belotag",
+      "valor": "demo-marta-ficticia"
+    }
+  },
+  {
+    "fecha": "2026-10-23",
+    "tipo": "pago",
+    "beneficiario_id": "B01",
+    "contraparte": "Laura Méndez",
+    "numero_factura": "LM-029",
+    "monto": "300.00",
+    "comision": "0.00",
+    "destino": {
+      "tipo": "belotag",
+      "valor": "demo-laura-ficticia"
+    }
+  },
+  {
+    "fecha": "2026-10-26",
+    "tipo": "ingreso",
+    "contraparte": "Cliente Caribe",
+    "monto": "1400.00",
+    "comision": "0.00"
+  },
+  {
+    "fecha": "2026-10-27",
+    "tipo": "pago",
+    "beneficiario_id": "B05",
+    "contraparte": "Marta Quiroga",
+    "numero_factura": "MQ-119",
+    "monto": "160.00",
+    "comision": "0.00",
+    "destino": {
+      "tipo": "belotag",
+      "valor": "demo-marta-ficticia"
+    }
+  },
+  {
+    "fecha": "2026-10-29",
+    "tipo": "pago",
+    "beneficiario_id": "B03",
+    "contraparte": "Carlos Rivas",
+    "numero_factura": "CR-042",
+    "monto": "380.00",
+    "comision": "0.00",
+    "destino": {
+      "tipo": "belotag",
+      "valor": "demo-carlos-ficticio"
+    }
+  },
+  {
+    "fecha": "2026-10-30",
+    "tipo": "pago",
+    "beneficiario_id": "B04",
+    "contraparte": "Pixel Norte",
+    "numero_factura": "PN-71",
+    "monto": "260.00",
+    "comision": "2.00",
+    "destino": {
+      "tipo": "red_2",
+      "valor": "DEMO-R2-PIXEL-0001"
+    }
+  },
+  {
+    "fecha": "2026-11-02",
+    "tipo": "ingreso",
+    "contraparte": "Cliente Andino",
+    "monto": "2700.00",
+    "comision": "0.00"
+  },
+  {
+    "fecha": "2026-11-03",
+    "tipo": "pago",
+    "beneficiario_id": "B01",
+    "contraparte": "Laura Méndez",
+    "numero_factura": "LM-031",
+    "monto": "900.00",
+    "comision": "0.00",
+    "destino": {
+      "tipo": "belotag",
+      "valor": "demo-laura-ficticia"
+    }
+  },
+  {
+    "fecha": "2026-11-05",
+    "tipo": "pago",
+    "beneficiario_id": "B02",
+    "contraparte": "Estudio Ñandú",
+    "numero_factura": "EN-2026-088",
+    "monto": "650.00",
+    "comision": "1.00",
+    "destino": {
+      "tipo": "red_1",
+      "valor": "DEMO-R1-NANDU-0001"
+    }
+  },
+  {
+    "fecha": "2026-11-06",
+    "tipo": "pago",
+    "beneficiario_id": "B06",
+    "contraparte": "Servidor Austral",
+    "numero_factura": "SVA-1101",
+    "monto": "120.00",
+    "comision": "1.00",
+    "destino": {
+      "tipo": "red_1",
+      "valor": "DEMO-R1-AUSTRAL-0001"
+    }
+  },
+  {
+    "fecha": "2026-11-10",
+    "tipo": "ingreso",
+    "contraparte": "Cliente Boreal",
+    "monto": "1600.00",
+    "comision": "0.00"
+  },
+  {
+    "fecha": "2026-11-12",
+    "tipo": "pago",
+    "beneficiario_id": "B08",
+    "contraparte": "Sonora Audio",
+    "numero_factura": "SON-58",
+    "monto": "220.00",
+    "comision": "2.00",
+    "destino": {
+      "tipo": "red_2",
+      "valor": "DEMO-R2-SONORA-0001"
+    }
+  },
+  {
+    "fecha": "2026-11-17",
+    "tipo": "pago",
+    "beneficiario_id": "B07",
+    "contraparte": "Julián Prieto",
+    "numero_factura": "JP-231",
+    "monto": "450.00",
+    "comision": "0.00",
+    "destino": {
+      "tipo": "belotag",
+      "valor": "demo-julian-ficticio"
+    }
+  },
+  {
+    "fecha": "2026-11-18",
+    "tipo": "pago",
+    "beneficiario_id": "B03",
+    "contraparte": "Carlos Rivas",
+    "numero_factura": "CR-044",
+    "monto": "400.00",
+    "comision": "0.00",
+    "destino": {
+      "tipo": "belotag",
+      "valor": "demo-carlos-ficticio"
+    }
+  }
+]

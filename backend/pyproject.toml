@@ -1,0 +1,32 @@
+[project]
+name = "confiagent"
+version = "0.1.0"
+description = "Agente que prepara pagos con reglas y aprobación humana"
+requires-python = ">=3.12"
+dependencies = [
+  "google-adk==2.15.1",
+  "fastapi",
+  "uvicorn",
+  "sqlalchemy>=2",
+  "psycopg[binary]",
+  "pydantic>=2",
+  "python-dotenv",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff", "httpx"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["confiagent*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"

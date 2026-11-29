@@ -1,0 +1,61 @@
+[
+  {
+    "accion": "ingreso",
+    "contraparte": "Cliente Caribe",
+    "monto": "2000.00",
+    "saldo": "7200.00"
+  },
+  {
+    "accion": "aprobar",
+    "caso": "C01",
+    "saldo": "6400.00"
+  },
+  {
+    "accion": "aprobar",
+    "caso": "C02",
+    "saldo": "5899.00"
+  },
+  {
+    "accion": "pegar",
+    "caso": "C08",
+    "estado": "frenada",
+    "motivos": [
+      "DESTINO_CAMBIADO"
+    ],
+    "saldo": "5899.00"
+  },
+  {
+    "accion": "rechazar",
+    "caso": "C13",
+    "saldo": "5899.00"
+  },
+  {
+    "accion": "aprobar",
+    "caso": "C21",
+    "saldo": "4698.00"
+  },
+  {
+    "accion": "pegar",
+    "caso": "C01",
+    "estado": "frenada",
+    "motivos": [
+      "FACTURA_REPETIDA",
+      "SOBRE_PRESUPUESTO"
+    ],
+    "saldo": "4698.00"
+  },
+  {
+    "accion": "pegar",
+    "caso": "C03",
+    "estado": "frenada",
+    "motivos": [
+      "SOBRE_PRESUPUESTO"
+    ],
+    "saldo": "4698.00"
+  },
+  {
+    "accion": "aprobar",
+    "caso": "C06",
+    "saldo": "4198.00"
+  }
+]

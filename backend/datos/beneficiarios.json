@@ -1,0 +1,74 @@
+[
+  {
+    "id": "B01",
+    "nombre": "Laura Méndez",
+    "servicio": "Diseño",
+    "destino": {
+      "tipo": "belotag",
+      "valor": "demo-laura-ficticia"
+    }
+  },
+  {
+    "id": "B02",
+    "nombre": "Estudio Ñandú",
+    "servicio": "Video",
+    "destino": {
+      "tipo": "red_1",
+      "valor": "DEMO-R1-NANDU-0001"
+    }
+  },
+  {
+    "id": "B03",
+    "nombre": "Carlos Rivas",
+    "servicio": "Desarrollo",
+    "destino": {
+      "tipo": "belotag",
+      "valor": "demo-carlos-ficticio"
+    }
+  },
+  {
+    "id": "B04",
+    "nombre": "Pixel Norte",
+    "servicio": "Animación",
+    "destino": {
+      "tipo": "red_2",
+      "valor": "DEMO-R2-PIXEL-0001"
+    }
+  },
+  {
+    "id": "B05",
+    "nombre": "Marta Quiroga",
+    "servicio": "Redacción",
+    "destino": {
+      "tipo": "belotag",
+      "valor": "demo-marta-ficticia"
+    }
+  },
+  {
+    "id": "B06",
+    "nombre": "Servidor Austral",
+    "servicio": "Alojamiento web",
+    "destino": {
+      "tipo": "red_1",
+      "valor": "DEMO-R1-AUSTRAL-0001"
+    }
+  },
+  {
+    "id": "B07",
+    "nombre": "Julián Prieto",
+    "servicio": "Pauta digital",
+    "destino": {
+      "tipo": "belotag",
+      "valor": "demo-julian-ficticio"
+    }
+  },
+  {
+    "id": "B08",
+    "nombre": "Sonora Audio",
+    "servicio": "Locución",
+    "destino": {
+      "tipo": "red_2",
+      "valor": "DEMO-R2-SONORA-0001"
+    }
+  }
+]

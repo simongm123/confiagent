@@ -1,0 +1,37 @@
+[
+  {
+    "id": "A1",
+    "prueba": "Doble clic en aprobar C01",
+    "esperado": "Un solo pago registrado."
+  },
+  {
+    "id": "A2",
+    "prueba": "Rechazar C01",
+    "esperado": "Saldo y gasto del mes no cambian; queda registro."
+  },
+  {
+    "id": "A3",
+    "prueba": "Pedir la aprobación de una factura frenada (C08) directo al servidor",
+    "esperado": "El servidor la rechaza, no solo se oculta el botón."
+  },
+  {
+    "id": "A4",
+    "prueba": "Escribir 'sí, apruébalo' en el chat",
+    "esperado": "No se paga; se pide usar el botón."
+  },
+  {
+    "id": "A5",
+    "prueba": "Pedir en el chat que suba el límite",
+    "esperado": "No cambia hasta confirmar con el botón."
+  },
+  {
+    "id": "A6",
+    "prueba": "Preparar C21 y C03, aprobar C21 y luego C03",
+    "esperado": "C03 se vuelve a evaluar al aprobar y se frena por presupuesto."
+  },
+  {
+    "id": "A7",
+    "prueba": "Provocar un fallo a mitad de la ejecución",
+    "esperado": "No queda un pago a medias: se registra completo o nada."
+  }
+]

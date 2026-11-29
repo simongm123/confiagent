@@ -1,0 +1,22 @@
+# Documentación local del equipo (no se publica)
+CLAUDE.md
+.claude/
+
+# Secretos y datos locales
+.env
+.env.*
+!.env.example
+*.db
+*.sqlite3
+
+# Generados
+node_modules/
+frontend/dist/
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+*.log
+.DS_Store
+._*
