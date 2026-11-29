@@ -28,10 +28,20 @@ class ModeloFalso(BaseLlm):
     respuesta: str = "Usa el botón de la tarjeta."
     llamadas: int = 0
     topes: list = Field(default_factory=list)
+    instrucciones: list = Field(default_factory=list)
+    herramientas_ofrecidas: list = Field(default_factory=list)
 
     async def generate_content_async(self, llm_request, stream=False):
         self.llamadas += 1
         self.topes.append(llm_request.config.max_output_tokens)
+        self.instrucciones.append(str(llm_request.config.system_instruction))
+        self.herramientas_ofrecidas.append(
+            [
+                d.name
+                for t in (llm_request.config.tools or [])
+                for d in (getattr(t, "function_declarations", None) or [])
+            ]
+        )
         if "lector de facturas" in str(llm_request.config.system_instruction):
             parte = types.Part(text=json.dumps(self.lectura))
         elif self.herramienta:
@@ -65,8 +75,8 @@ def armar(tmp_path):
     return _armar
 
 
-def decir(cliente, mensaje):
-    respuesta = cliente.post("/api/chat", json={"mensaje": mensaje})
+def decir(cliente, mensaje, headers=None):
+    respuesta = cliente.post("/api/chat", json={"mensaje": mensaje}, headers=headers)
     assert respuesta.status_code == 200, respuesta.text
     return respuesta.json()
 
@@ -206,3 +216,94 @@ def test_si_el_lector_devuelve_json_roto_falla_cerrado_como_frenada(tmp_path):
     [tarjeta] = respuesta["tarjetas"]
     assert tarjeta["estado"] == "frenada"
     assert tarjeta["motivos"][0]["codigo"] == "DATOS_INCOMPLETOS"
+
+
+def test_orquestador_freelancer_usa_ver_plan_freelancer_y_no_se_mezcla_con_agencia(armar):
+    headers_freelancer = {"X-Perfil": "freelancer"}
+    cliente, modelo = armar(herramienta="ver_plan_freelancer")
+    ejemplo = cliente.get("/api/freelancer/ejemplo", headers=headers_freelancer).json()
+    assert cliente.put("/api/freelancer/plan", json=ejemplo, headers=headers_freelancer).status_code == 200
+
+    respuesta = decir(cliente, "¿quién me debe plata y cómo van mis metas?", headers=headers_freelancer)
+
+    [tarjeta] = respuesta["tarjetas"]
+    assert tarjeta["tipo"] == "resumen"
+    assert "Por cobrar:" in tarjeta["texto"]
+    assert "Cobros vencidos:" in tarjeta["texto"]
+    assert "Cliente Pacífico" in tarjeta["texto"]
+    assert "Reserva de impuestos" in tarjeta["texto"]
+    assert "asistente financiero de un freelancer" in modelo.instrucciones[-1]
+    assert "ver_plan_freelancer" in modelo.herramientas_ofrecidas[-1]
+    assert cliente.get("/api/resumen", headers=headers_freelancer).json()["saldo"] == "1848.00"
+
+    cliente_agencia, modelo_agencia = armar()
+    decir(cliente_agencia, "hola")
+    assert "asistente de pagos de una agencia" in modelo_agencia.instrucciones[-1]
+    assert "ver_plan_freelancer" not in modelo_agencia.herramientas_ofrecidas[-1]
+
+
+def test_gasto_recurrente_de_onboarding_permite_pago_legitimo_y_frena_cambio_de_destino(armar):
+    headers_freelancer = {"X-Perfil": "freelancer"}
+    lectura_legitima = {
+        "beneficiario": "Internet Fibra Sur",
+        "numero": "FS-001",
+        "monto": "85.00",
+        "moneda": "USDT",
+        "destino_tipo": "belotag",
+        "destino_valor": "demo-fibra-sur-001",
+        "sospechas": [],
+    }
+    cliente, modelo = armar(herramienta="preparar_pago", lectura=lectura_legitima)
+    plan_minimo = {
+        "proyectos": [
+            {
+                "cliente": "Cliente Demo",
+                "nombre": "App Demo",
+                "monto": "500.00",
+                "fecha_cobro": "2026-11-25",
+                "estado": "pendiente",
+            }
+        ],
+        "gastos": [
+            {
+                "nombre": "Internet Fibra Sur",
+                "monto": "85.00",
+                "dia_mes": 10,
+                "destino_tipo": "belotag",
+                "destino_valor": "demo-fibra-sur-001",
+            }
+        ],
+        "metas": [
+            {
+                "nombre": "Reserva",
+                "objetivo": "500.00",
+                "ahorrado": "100.00",
+                "porcentaje_ingreso": 10,
+            }
+        ],
+    }
+    assert cliente.put("/api/freelancer/plan", json=plan_minimo, headers=headers_freelancer).status_code == 200
+
+    [tarjeta_legitima] = decir(
+        cliente,
+        "Factura FS-001 de Internet Fibra Sur por 85.00 USDT a belotag demo-fibra-sur-001",
+        headers=headers_freelancer,
+    )["tarjetas"]
+    assert (tarjeta_legitima["tipo"], tarjeta_legitima["estado"], tarjeta_legitima["total"]) == (
+        "pago",
+        "lista",
+        "85.00",
+    )
+
+    modelo.lectura = {
+        **lectura_legitima,
+        "numero": "FS-002",
+        "destino_valor": "demo-atacante-999",
+    }
+    [tarjeta_alterada] = decir(
+        cliente,
+        "Factura FS-002 de Internet Fibra Sur por 85.00 USDT a belotag demo-atacante-999",
+        headers=headers_freelancer,
+    )["tarjetas"]
+    assert tarjeta_alterada["estado"] == "frenada"
+    assert "DESTINO_CAMBIADO" in {m["codigo"] for m in tarjeta_alterada["motivos"]}

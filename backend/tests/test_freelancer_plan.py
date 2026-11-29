@@ -139,3 +139,118 @@ def test_rutas_freelancer_devuelven_404_si_interruptor_esta_apagado(cliente, mon
     assert cliente.get("/api/freelancer/plan", headers=FREELANCER).status_code == 404
     assert cliente.get("/api/freelancer/ejemplo", headers=FREELANCER).status_code == 404
     assert datos_demo.plan_freelancer_ejemplo()["proyectos"]
+
+
+def test_rechazar_propuesta_de_cobro_e_ingreso_cop_no_modifica_plan(cliente):
+    cliente.get("/api/resumen", headers=FREELANCER)
+    ejemplo = cliente.get("/api/freelancer/ejemplo", headers=FREELANCER).json()
+    guardado = cliente.put("/api/freelancer/plan", json=ejemplo, headers=FREELANCER).json()
+
+    proyecto_id = guardado["proyectos"][0]["id"]
+    prop_cobro = cliente.post(f"/api/freelancer/proyectos/{proyecto_id}/cobrar", headers=FREELANCER).json()
+    rechazo_cobro = cliente.post(
+        f"/api/propuestas/{prop_cobro['propuesta_id']}/rechazar",
+        headers=FREELANCER,
+    )
+    assert rechazo_cobro.status_code == 200
+
+    prop_cop = cliente.post(
+        "/api/freelancer/ingreso-cop",
+        json={"monto_cop": 10_000, "contraparte": "Cliente Colombia"},
+        headers=FREELANCER,
+    ).json()
+    rechazo_cop = cliente.post(
+        f"/api/propuestas/{prop_cop['propuesta_id']}/rechazar",
+        headers=FREELANCER,
+    )
+    assert rechazo_cop.status_code == 200
+
+    actual = cliente.get("/api/freelancer/plan", headers=FREELANCER).json()
+    assert actual["saldo"] == "1848.00"
+    assert actual["proyectos"][0]["estado"] == "pendiente"
+    assert actual["resumen"]["cantidad_vencidos"] == 1
+    assert actual["resumen"]["ahorro_acumulado"] == guardado["resumen"]["ahorro_acumulado"]
+
+
+def test_aislamiento_visitantes_en_cobro_y_bloqueo_de_doble_cobro(tmp_path):
+    class RespuestaFalsa:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return [{"pairCode": "USDT/COLt", "bid": "3440.00", "ask": "3500.00", "spread": "1.71"}]
+
+    app = crear_app(
+        f"sqlite:///{tmp_path / 'aislamiento.db'}",
+        precios=PreciosBelo(cliente=lambda _u, _t: RespuestaFalsa()),
+    )
+    visitante_a = TestClient(app, raise_server_exceptions=False)
+    visitante_b = TestClient(app, raise_server_exceptions=False)
+
+    visitante_a.get("/api/resumen", headers=FREELANCER)
+    ejemplo = visitante_a.get("/api/freelancer/ejemplo", headers=FREELANCER).json()
+    guardado = visitante_a.put("/api/freelancer/plan", json=ejemplo, headers=FREELANCER).json()
+    proyecto_id = guardado["proyectos"][0]["id"]
+
+    visitante_b.get("/api/resumen", headers=FREELANCER)
+    ajeno = visitante_b.post(f"/api/freelancer/proyectos/{proyecto_id}/cobrar", headers=FREELANCER)
+    assert ajeno.status_code == 422
+    assert "No encontré ese proyecto." in ajeno.json()["detail"]
+
+    prop_cobro = visitante_a.post(f"/api/freelancer/proyectos/{proyecto_id}/cobrar", headers=FREELANCER).json()
+    conf = visitante_a.post(
+        f"/api/propuestas/{prop_cobro['propuesta_id']}/confirmar",
+        json={"verificado": False},
+        headers=FREELANCER,
+    )
+    assert conf.status_code == 200
+
+    repetido = visitante_a.post(f"/api/freelancer/proyectos/{proyecto_id}/cobrar", headers=FREELANCER)
+    assert repetido.status_code == 422
+    assert "ya está marcado como cobrado" in repetido.json()["detail"]
+
+
+def test_ingreso_cop_usa_tasa_de_respaldo_si_belo_falla(tmp_path):
+    def fallar(_url, _timeout):
+        raise RuntimeError("sin red")
+
+    precios_caidos = PreciosBelo(cliente=fallar)
+    cliente_offline = TestClient(
+        crear_app(f"sqlite:///{tmp_path / 'offline.db'}", precios=precios_caidos),
+        raise_server_exceptions=False,
+    )
+    cliente_offline.get("/api/resumen", headers=FREELANCER)
+
+    resp = cliente_offline.post(
+        "/api/freelancer/ingreso-cop",
+        json={"monto_cop": 10_000, "contraparte": "Cliente Offline"},
+        headers=FREELANCER,
+    )
+    assert resp.status_code == 200
+    datos = resp.json()
+    assert datos["monto"] == "2.84"
+    assert "referencia" in datos["texto"]
+    assert "3520.00" in datos["texto"]
+
+
+def test_puerto_fuente_de_saldo_inyectable_reemplaza_saldo_en_plan(tmp_path):
+    class FuenteSaldoMcpFalsa:
+        def leer(self, saldo_simulado: int) -> dict:
+            return {
+                "saldo": 1234_56,
+                "origen": "belo_mcp_solo_lectura",
+                "nota": "Saldo leído desde MCP local",
+            }
+
+    cliente_mcp = TestClient(
+        crear_app(f"sqlite:///{tmp_path / 'mcp.db'}", fuente_saldo=FuenteSaldoMcpFalsa()),
+        raise_server_exceptions=False,
+    )
+    cliente_mcp.get("/api/resumen", headers=FREELANCER)
+    ejemplo = cliente_mcp.get("/api/freelancer/ejemplo", headers=FREELANCER).json()
+    guardado = cliente_mcp.put("/api/freelancer/plan", json=ejemplo, headers=FREELANCER).json()
+
+    assert guardado["saldo"] == "1234.56"
+    assert guardado["origen_saldo"] == "belo_mcp_solo_lectura"
+    assert guardado["nota_saldo"] == "Saldo leído desde MCP local"
+    assert guardado["resumen"]["libre_real"] == "844.56"
