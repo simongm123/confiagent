@@ -31,11 +31,16 @@ function VerTarjeta({
     return (
       <article className="space-y-3 rounded-xl bg-tarjeta p-4">
         <p className="text-sm">{tarjeta.texto}</p>
+        {tarjeta.alerta && (
+          <p role="alert" className="rounded-lg bg-amber-500/10 p-3 text-sm text-amber-200">
+            Ojo. {tarjeta.alerta}
+          </p>
+        )}
         <Decision
           perfil={perfil}
           propuestaId={tarjeta.propuesta_id}
           accion={{ ingreso: "Registrar ingreso", regla: "Cambiar regla", proveedor: "Agregar proveedor" }[tarjeta.tipo]}
-          resumen={`${tarjeta.texto} ¿Confirmas?`}
+          resumen={`${tarjeta.alerta ? `Ojo. ${tarjeta.alerta} ` : ""}${tarjeta.texto} ¿Confirmas?`}
           puede
           alTerminar={alTerminar}
         />
@@ -64,16 +69,20 @@ export function Chat({
 }) {
   const final = useRef<HTMLDivElement>(null);
   const ultima = useRef<HTMLDivElement>(null);
+  const caja = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // Sin devolver nada: React toma lo que devuelve un efecto como función de limpieza.
-    if (!mensajes.length && !pensando) return; // la bienvenida se lee desde arriba
+    if (!mensajes.length && !pensando) {
+      caja.current?.scrollTo({ top: 0 }); // la bienvenida se lee desde arriba
+      return;
+    }
     // La respuesta se muestra desde arriba: primero se lee si quedó frenada, lista o por verificar.
     if (!pensando && ultima.current) ultima.current.scrollIntoView({ behavior: "smooth", block: "start" });
     else final.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [mensajes.length, pensando]);
 
   return (
-    <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1" aria-live="polite">
+    <div ref={caja} className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1" aria-live="polite">
       {mensajes.length === 0 && !pensando && bienvenida}
       {mensajes.map((mensaje) =>
         mensaje.de === "persona" ? (

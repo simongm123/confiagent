@@ -49,7 +49,7 @@ def _esqueleto(origen: str) -> str:
     return plano.replace("rn", "m").replace("0", "o").replace("1", "l").replace("-", "").replace("_", "")
 
 
-def _distancia(a: str, b: str) -> int:
+def distancia(a: str, b: str) -> int:
     """Letras que hay que cambiar, quitar o poner para pasar de una palabra a otra."""
     fila = list(range(len(b) + 1))
     for i, letra in enumerate(a, 1):
@@ -68,6 +68,6 @@ def imita_a(origen: str, registrados: Iterable[str]) -> str | None:
     for conocido in registrados:
         otro = _esqueleto(conocido)
         margen = 2 if len(otro) >= 10 else 1 if len(otro) >= 5 else 0
-        if propio == otro or (len(otro) >= 6 and otro in propio) or _distancia(propio, otro) <= margen:
+        if propio == otro or (len(otro) >= 6 and otro in propio) or distancia(propio, otro) <= margen:
             return conocido
     return None

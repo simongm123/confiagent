@@ -7,7 +7,7 @@ El visitante sale de la sesión (user_id), nunca de algo que escriba el modelo.
 from google.adk.tools.tool_context import ToolContext
 
 from ..dominio.dinero import a_centavos, formato
-from ..dominio.texto import detectar_sospechas, numeros_en, validar_contra_texto
+from ..dominio.texto import detectar_sospechas, numeros_en, validar_contra_texto, varias_facturas
 from ..servicios import consultas, freelancer, proponer
 from .lector import Lector
 
@@ -47,6 +47,11 @@ def crear_herramientas(fabrica, lector: Lector) -> list:
     async def preparar_pago(tool_context: ToolContext) -> dict:
         """Úsala cuando la persona pega una factura, una cuenta de cobro o datos de un pago por hacer."""
         demo_id, texto = tool_context.user_id, _mensaje_original(tool_context)
+        if varias_facturas(texto):
+            return _aviso(
+                tool_context,
+                "Veo más de una factura en tu mensaje. Envíalas una por una para revisar cada cuenta.",
+            )
         lectura = validar_contra_texto(await lector.leer(demo_id, texto), texto)
         with fabrica() as sesion:
             return _listo(tool_context, proponer.proponer_pago(sesion, demo_id, lectura))

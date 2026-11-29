@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from .. import datos_demo
 from ..db.modelos import Beneficiario, Factura, Movimiento, Propuesta, Regla, ahora
-from ..dominio.correo import imita_a
+from ..dominio.correo import distancia, imita_a
 from ..dominio.dinero import a_texto
 from ..dominio.modelos import Contexto, Destino, PagoPrevio, Reglas, clave_nombre, clave_numero
 
@@ -50,6 +50,17 @@ def problema_proveedor(sesion: Session, demo_id: str, nombre: str, dominio: str)
     if imitado:
         return f"El dominio {dominio} se parece a {imitado}, de otro proveedor. Revísalo letra por letra."
     return None
+
+
+def advertencia_proveedor(sesion: Session, demo_id: str, nombre: str, destino: Destino) -> str:
+    """No impide agregarlo, pero la persona lo lee antes de confirmar."""
+    clave, avisos = clave_nombre(nombre), []
+    for b in _beneficiarios(sesion, demo_id):
+        if destino.igual_a(Destino(b.destino_tipo, b.destino_valor)):
+            avisos.append(f"Esa cuenta ya la usa {b.nombre}.")
+        if b.clave != clave and len(clave) >= 6 and distancia(clave, b.clave) <= 2:
+            avisos.append(f"El nombre se parece mucho al de {b.nombre}: así se suplanta a un proveedor.")
+    return " ".join(avisos)
 
 
 def contexto(sesion: Session, demo_id: str) -> Contexto:

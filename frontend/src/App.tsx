@@ -38,6 +38,7 @@ export default function App() {
   const [texto, setTexto] = useState("");
   const [avisoPdf, setAvisoPdf] = useState("");
   const [verEjemplos, setVerEjemplos] = useState(false);
+  const [guia, setGuia] = useState("");
   const [pensando, setPensando] = useState(false);
   const [panel, setPanel] = useState<"ninguno" | "movimientos" | "bitacora" | "atacar" | "ajustes">("ninguno");
   const [sinConexion, setSinConexion] = useState(false);
@@ -140,6 +141,16 @@ export default function App() {
     }
   }
 
+  // La guía explica cada recorrido hasta que la persona la cierra; no vuelve a salir.
+  function explicar(texto: string) {
+    if (localStorage.getItem("confiagent_guia") !== "cerrada") setGuia(texto);
+  }
+
+  function cerrarGuia() {
+    localStorage.setItem("confiagent_guia", "cerrada");
+    setGuia("");
+  }
+
   // Los PDF de ejemplo recorren el mismo camino que uno adjuntado por la persona.
   async function probarPdf(nombre: string) {
     setVerEjemplos(false);
@@ -185,6 +196,7 @@ export default function App() {
 
   async function reiniciar() {
     await clienteApi.reiniciar();
+    setGuia("");
     setMensajes([]);
     setTexto("");
     setPanel("ninguno");
@@ -280,7 +292,7 @@ export default function App() {
             alProponerRegla={agregarPropuestaRegla}
             alTerminar={actualizar}
             bienvenida={
-              <Bienvenida ejemplos={ejemplos} conPdf={conPdf} alEnviar={enviar} alProbarPdf={probarPdf} />
+              <Bienvenida ejemplos={ejemplos} conPdf={conPdf} alEnviar={enviar} alProbarPdf={probarPdf} alExplicar={explicar} />
             }
           />
 
@@ -296,6 +308,15 @@ export default function App() {
                 setPanel("atacar");
               }}
             />
+          )}
+
+          {guia && (
+            <div role="note" className="flex items-start gap-3 rounded-xl border border-marca/50 bg-marca/10 p-3 text-xs sm:text-sm">
+              <p className="flex-1">{guia}</p>
+              <button type="button" className="shrink-0 rounded-full px-2 py-0.5 text-suave hover:bg-alto" onClick={cerrarGuia}>
+                Entendido
+              </button>
+            </div>
           )}
 
           <div className="flex flex-wrap items-center gap-2 text-xs">

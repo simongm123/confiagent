@@ -13,8 +13,8 @@ from ..dominio.dinero import a_texto, formato
 from ..dominio.juez import contrafactual, evaluar, explicar
 from ..dominio.modelos import Contexto, Destino, Estado, Lectura, Veredicto, clave_nombre
 from . import auditoria
+from .consultas import advertencia_proveedor, problema_proveedor
 from .consultas import contexto as leer_contexto
-from .consultas import problema_proveedor
 
 
 def _propuesta(sesion: Session, demo_id: str, tipo: str, datos: dict, factura_id: int | None = None):
@@ -186,6 +186,7 @@ def proponer_proveedor(
     if problema:
         raise ValueError(problema)
     datos = {"nombre": nombre, "destino_tipo": destino_tipo, "destino_valor": valor, "dominio_correo": dominio}
+    alerta = advertencia_proveedor(sesion, demo_id, nombre, Destino(destino_tipo, valor))
     propuesta = _propuesta(sesion, demo_id, "proveedor", datos)
     sesion.commit()
     correo = f", correo @{dominio}" if dominio else ""
@@ -196,4 +197,5 @@ def proponer_proveedor(
             f"Agregar a {nombre} como proveedor de confianza ({NOMBRE_DESTINO[destino_tipo]} · {valor}{correo}). "
             "Comprueba la cuenta por un contacto que ya tenías."
         ),
+        "alerta": alerta,
     }

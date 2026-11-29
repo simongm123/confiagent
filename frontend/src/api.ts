@@ -28,7 +28,12 @@ async function pedir<T>(perfil: Perfil, ruta: string, cuerpo?: unknown, metodo =
   });
   const datos = await respuesta.json().catch(() => null);
   if (!respuesta.ok) {
-    const detalle = typeof datos?.detail === "string" ? datos.detail : "No se pudo completar. Intenta otra vez.";
+    const detalle =
+      typeof datos?.detail === "string"
+        ? datos.detail
+        : respuesta.status === 422
+          ? "Revisa los datos: hay un campo vacío, muy largo o con un formato que no reconozco."
+          : "No se pudo completar. Intenta otra vez.";
     throw new ErrorApi(respuesta.status, detalle);
   }
   return datos as T;

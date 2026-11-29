@@ -7,6 +7,15 @@ const VACIO: ProveedorNuevo = { nombre: "", destino_tipo: "belotag", destino_val
 const campo = "w-full min-w-0 rounded-lg bg-fondo px-3 py-2 text-sm text-texto outline-none focus:ring-1 focus:ring-violet-300/70";
 const principal = "rounded-full bg-marca px-4 py-2 text-sm font-semibold text-white hover:brightness-110";
 
+// "2.000", "2.000,50", "2,000.50" y "2000" son el mismo tipo de dato. Devuelve null si no es un monto.
+function aMonto(escrito: string): string | null {
+  let texto = escrito.replace(/[\s$]/g, "");
+  if (/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(texto)) texto = texto.replace(/\./g, "").replace(",", ".");
+  else if (/^\d{1,3}(,\d{3})+(\.\d{1,2})?$/.test(texto)) texto = texto.replace(/,/g, "");
+  else texto = texto.replace(",", ".");
+  return /^\d{1,9}(\.\d{1,2})?$/.test(texto) && Number(texto) > 0 ? Number(texto).toFixed(2) : null;
+}
+
 // Nada se guarda desde aquí: cada envío crea una tarjeta que la persona confirma en la conversación.
 export function Ajustes({
   perfil,
@@ -54,23 +63,29 @@ export function Ajustes({
 
       <form
         className="space-y-2 rounded-xl bg-tarjeta p-3"
-        onSubmit={(e) =>
+        onSubmit={(e) => {
+          const [nuevoLimite, nuevoPresupuesto] = [aMonto(limite), aMonto(presupuesto)];
+          if (!nuevoLimite || !nuevoPresupuesto) {
+            e.preventDefault();
+            setError("Escribe cada monto mayor que cero, por ejemplo 2000 o 2.000,50.");
+            return;
+          }
           proponer(e, () =>
             crearApi(perfil).proponerRegla({
-              limite_por_pago: limite !== resumen.limite_por_pago ? limite : null,
-              presupuesto_mes: presupuesto !== resumen.presupuesto_mes ? presupuesto : null,
+              limite_por_pago: nuevoLimite !== resumen.limite_por_pago ? nuevoLimite : null,
+              presupuesto_mes: nuevoPresupuesto !== resumen.presupuesto_mes ? nuevoPresupuesto : null,
             }),
-          )
-        }
+          );
+        }}
       >
         <h3 className="text-sm font-semibold">Mis reglas</h3>
         <label className="block text-xs text-suave">
           Límite por pago (USDT)
-          <input className={campo} inputMode="decimal" value={limite} onChange={(e) => setLimite(e.target.value.replace(",", "."))} />
+          <input className={campo} inputMode="decimal" value={limite} onChange={(e) => setLimite(e.target.value)} />
         </label>
         <label className="block text-xs text-suave">
           Presupuesto del mes (USDT)
-          <input className={campo} inputMode="decimal" value={presupuesto} onChange={(e) => setPresupuesto(e.target.value.replace(",", "."))} />
+          <input className={campo} inputMode="decimal" value={presupuesto} onChange={(e) => setPresupuesto(e.target.value)} />
         </label>
         <p className="text-[11px] text-tenue">Este mes llevas gastado {monto(resumen.gastado_mes)}.</p>
         <button

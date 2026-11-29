@@ -39,6 +39,14 @@ def detectar_sospechas(texto: str) -> tuple[str, ...]:
     return tuple(nombre for nombre, patron in _SOSPECHAS.items() if re.search(patron, plano))
 
 
+_ENCABEZADO = re.compile(r"(?im)^[ \t>*]*(?:factura|invoice|cuenta de cobro)\b[^\n]*\d[^\n]*$")
+
+
+def varias_facturas(texto: str) -> bool:
+    """Dos encabezados de factura distintos. Solo se revisaría una y la otra pasaría sin que nadie lo note."""
+    return len({" ".join(linea.lower().split()) for linea in _ENCABEZADO.findall(texto)}) > 1
+
+
 def numeros_en(texto: str) -> set[int]:
     """Montos del texto en centavos, entendiendo '1.200,00', '1,200.00', '800.00' y '1200'."""
     montos: set[int] = set()

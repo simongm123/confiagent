@@ -11,6 +11,9 @@ Para probarla: la primera pantalla ofrece tres recorridos de un toque; en «Ver 
 
 ## Qué hace
 
+- **Guía para quien llega:** tres beneficios, tres recorridos de un toque y una frase que explica cada resultado;
+  se cierra y no vuelve a salir. Si en un mensaje hay dos facturas, pide enviarlas una por una. Al agregar un
+  proveedor avisa si la cuenta ya la usa otro o el nombre se parece demasiado.
 - **Ajustes:** la persona ve y cambia su límite por pago y presupuesto, y consulta o agrega proveedores de
   confianza. Todo crea una tarjeta que se confirma con botón. La IA no puede agregar proveedores; la cuenta de
   uno existente no se cambia desde ahí y no se acepta un dominio que imite al de otro.
