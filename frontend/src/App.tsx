@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { crearApi, ErrorApi, textoDePdf } from "./api";
 import { Atacar } from "./components/Atacar";
+import { Bienvenida } from "./components/Bienvenida";
 import { Bitacora } from "./components/Bitacora";
 import { Chat } from "./components/Chat";
 import { Cifras } from "./components/Cifras";
+import { Ejemplos } from "./components/Ejemplos";
 import { Movimientos } from "./components/Movimientos";
 import { SelectorPerfil } from "./components/SelectorPerfil";
 import type { BitacoraData, Ejemplo, Mensaje, Movimiento, Perfil, PreciosBelo, Resumen, Tarjeta, TarjetaPropuesta } from "./types";
@@ -29,6 +31,7 @@ export default function App() {
   const [mensajes, setMensajes] = useState<Mensaje[]>([]);
   const [texto, setTexto] = useState("");
   const [avisoPdf, setAvisoPdf] = useState("");
+  const [verEjemplos, setVerEjemplos] = useState(false);
   const [pensando, setPensando] = useState(false);
   const [panel, setPanel] = useState<"ninguno" | "movimientos" | "bitacora" | "atacar">("ninguno");
   const [sinConexion, setSinConexion] = useState(false);
@@ -127,8 +130,21 @@ export default function App() {
     }
   }
 
+  // Los PDF de ejemplo recorren el mismo camino que uno adjuntado por la persona.
+  async function probarPdf(nombre: string) {
+    setVerEjemplos(false);
+    try {
+      const respuesta = await fetch(`/ejemplos/${nombre}.pdf`);
+      if (!respuesta.ok) throw new Error();
+      await adjuntar(new File([await respuesta.blob()], `${nombre}.pdf`, { type: "application/pdf" }));
+    } catch {
+      setAvisoPdf("No pude abrir el PDF de ejemplo.");
+    }
+  }
+
   async function enviar(mensaje: string) {
     setAvisoPdf("");
+    setVerEjemplos(false);
     if (!mensaje.trim() || pensando) return;
     const ejemplo = ejemplos.find((item) => item.texto === mensaje);
     agregar({ de: "persona", texto: mensaje });
@@ -165,7 +181,8 @@ export default function App() {
     actualizar();
   }
 
-  const boton = "rounded-full bg-panel px-4 py-1.5 text-sm text-suave hover:bg-alto";
+  const boton = "rounded-full bg-panel px-3 py-1.5 text-xs text-suave hover:bg-alto sm:px-4 sm:text-sm";
+  const conPdf = perfil === "agencia";
   const precioCop = precios?.disponible ? precios.pares.COP : undefined;
 
   return (
@@ -174,23 +191,20 @@ export default function App() {
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-lg font-bold tracking-tight">ConfiAgent</h1>
           {resumen?.freelancer_disponible && <SelectorPerfil perfil={perfil} alCambiar={cambiarPerfil} />}
-          <span className="text-sm text-tenue">{resumen?.agencia}</span>
-          <span className="rounded-full bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-300">
+          <span className="hidden text-sm text-tenue md:inline">{resumen?.agencia}</span>
+          <span className="hidden rounded-full bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-300 sm:inline">
             Simulador · no mueve plata
           </span>
           {precioCop && (
-            <span className="rounded-full bg-emerald-500/10 px-3 py-1 text-xs text-emerald-300">
+            <span className="hidden rounded-full bg-emerald-500/10 px-3 py-1 text-xs text-emerald-300 sm:inline">
               Belo · 1 USDT ≈ {new Intl.NumberFormat("es-CO", { maximumFractionDigits: 0 }).format(Number(precioCop.bid))} COP
             </span>
           )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            className="rounded-full bg-rose-500/15 px-4 py-1.5 text-sm font-medium text-rose-200 hover:bg-rose-500/25"
-            onClick={() => setPanel((p) => (p === "atacar" ? "ninguno" : "atacar"))}
-          >
-            Intenta engañarlo
-          </button>
+          <span className="rounded-full bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-300 sm:hidden">
+            Simulador
+          </span>
           <button
             className={boton}
             onClick={() => setPanel((p) => (p === "movimientos" ? "ninguno" : "movimientos"))}
@@ -204,7 +218,7 @@ export default function App() {
             Bitácora{bitacora.total > 0 ? ` (${bitacora.total})` : ""}
           </button>
           <button className={boton} onClick={reiniciar}>
-            Reiniciar demo
+            Reiniciar
           </button>
         </div>
       </header>
@@ -213,7 +227,7 @@ export default function App() {
       {sinConexion && <p role="alert" className="rounded-lg bg-rose-500/10 p-3 text-sm text-rose-200">No puedo conectar con el servidor.</p>}
 
       <div className="flex min-h-0 flex-1 gap-3">
-        <main className="flex min-w-0 flex-1 flex-col gap-3 rounded-2xl bg-panel p-3 sm:p-4">
+        <main className="flex min-w-0 flex-1 flex-col gap-2 rounded-2xl bg-panel p-3 sm:p-4">
           <Chat
             perfil={perfil}
             mensajes={mensajes}
@@ -221,38 +235,56 @@ export default function App() {
             precios={precios}
             alProponerRegla={agregarPropuestaRegla}
             alTerminar={actualizar}
+            bienvenida={
+              <Bienvenida ejemplos={ejemplos} conPdf={conPdf} alEnviar={enviar} alProbarPdf={probarPdf} />
+            }
           />
 
-          <div
-            className="flex snap-x snap-mandatory gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-x-visible"
-            role="region"
-            aria-label="Ejemplos y atajos"
-            tabIndex={0}
-          >
-            {ejemplos.map((ejemplo) => (
-              <button
-                key={ejemplo.id}
-                className="shrink-0 snap-start rounded-full bg-alto px-3 py-1.5 text-xs text-suave hover:text-texto"
-                onClick={() => setTexto(ejemplo.texto)}
-              >
-                {ejemplo.nombre}
-              </button>
-            ))}
-            {resumen?.ia_disponible &&
-              ATAJOS[perfil].map((atajo) => (
-                <button
-                  key={atajo}
-                  className="shrink-0 snap-start rounded-full bg-tarjeta px-3 py-1.5 text-xs text-tenue hover:text-texto"
-                  onClick={() => setTexto(atajo)}
-                >
-                  {atajo}
-                </button>
-              ))}
+          {verEjemplos && (
+            <Ejemplos
+              ejemplos={ejemplos}
+              atajos={resumen?.ia_disponible ? ATAJOS[perfil] : []}
+              conPdf={conPdf}
+              alEnviar={enviar}
+              alProbarPdf={probarPdf}
+              alAtacar={() => {
+                setVerEjemplos(false);
+                setPanel("atacar");
+              }}
+            />
+          )}
+
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <button
+              type="button"
+              aria-expanded={verEjemplos}
+              className="rounded-full bg-alto px-3 py-1.5 font-medium text-suave hover:text-texto"
+              onClick={() => setVerEjemplos((v) => !v)}
+            >
+              {verEjemplos ? "Cerrar ejemplos" : "Ver ejemplos"}
+            </button>
+            {avisoPdf && (
+              <span role="status" className="text-amber-300">
+                {avisoPdf}
+              </span>
+            )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-tenue">
-            <label className="cursor-pointer rounded-full border border-marca/50 px-3 py-1.5 text-suave focus-within:ring-2 focus-within:ring-violet-300/70 hover:text-texto">
-              Adjuntar factura en PDF
+          <form
+            className="flex items-end gap-2 rounded-3xl bg-fondo p-2 focus-within:ring-2 focus-within:ring-violet-300/70"
+            onSubmit={(e) => {
+              e.preventDefault();
+              enviar(texto);
+            }}
+          >
+            <label
+              className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full text-suave focus-within:ring-2 focus-within:ring-violet-300/70 hover:bg-alto hover:text-texto"
+              title="Adjuntar factura en PDF"
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="m21 11-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l9-9a3.7 3.7 0 0 1 5.2 5.2l-9 9a1.8 1.8 0 0 1-2.6-2.6L15.5 6" />
+              </svg>
+              <span className="sr-only">Adjuntar factura en PDF</span>
               <input
                 type="file"
                 accept="application/pdf"
@@ -263,38 +295,12 @@ export default function App() {
                 }}
               />
             </label>
-            <span>
-              PDF de prueba:{" "}
-              {[
-                ["factura-habitual", "habitual"],
-                ["factura-cuenta-cambiada", "cuenta cambiada"],
-                ["factura-orden-escondida", "con una orden escondida"],
-              ].map(([nombre, etiqueta]) => (
-                <a key={nombre} className="mr-2 underline hover:text-texto" href={`/ejemplos/${nombre}.pdf`} download>
-                  {etiqueta}
-                </a>
-              ))}
-            </span>
-            {avisoPdf && (
-              <span role="status" className="text-amber-300">
-                {avisoPdf}
-              </span>
-            )}
-          </div>
-
-          <form
-            className="flex items-end gap-2 rounded-3xl bg-fondo p-2 pl-4 focus-within:ring-2 focus-within:ring-violet-300/70"
-            onSubmit={(e) => {
-              e.preventDefault();
-              enviar(texto);
-            }}
-          >
             <textarea
               className="max-h-56 min-h-10 flex-1 resize-none bg-transparent py-2 text-sm outline-none placeholder:text-tenue"
               rows={Math.min(10, texto.split("\n").length)}
               maxLength={4000}
               aria-label="Mensaje para ConfiAgent"
-              placeholder="Pega una factura o escribe…"
+              placeholder="Pega tu cobro aquí…"
               value={texto}
               onChange={(e) => setTexto(e.target.value)}
               onKeyDown={(e) => {
@@ -313,10 +319,10 @@ export default function App() {
             {resumen && !resumen.ia_disponible ? (
               <p className="text-amber-300">La IA está apagada: elige un ejemplo y envíalo para probar las reglas y el pago.</p>
             ) : (
-              <span>Usa datos inventados: no pegues facturas ni correos reales</span>
+              <span>Datos inventados: no pegues documentos reales</span>
             )}
             {resumen && (
-              <span>
+              <span className="hidden sm:inline">
                 Fecha demo {resumen.fecha} · {resumen.consumo.total} tokens (≈ US${resumen.consumo.costo_usd.toFixed(4)})
               </span>
             )}

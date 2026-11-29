@@ -7,7 +7,7 @@ Prototipo para el reto "Banca agéntica" (Belo) de la Hackathon 30X.
 
 **Demo:** https://confiagent-56874913841.us-central1.run.app (sin registro; datos inventados y pagos simulados).
 
-Para probarla: toca un ejemplo («Factura normal», «Cuenta cambiada», «Orden escondida») o pega una factura.
+Para probarla: la primera pantalla ofrece tres recorridos de un toque; en «Ver ejemplos» hay facturas, correos, PDF e «Intenta engañarlo». También puedes pegar tu propio texto (inventado).
 
 ## Qué hace
 

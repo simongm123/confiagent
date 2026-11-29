@@ -3,31 +3,35 @@ import type { Resumen } from "../types";
 
 function Cifra({ nombre, valor, nota, destacada }: { nombre: string; valor: string; nota?: string; destacada?: boolean }) {
   return (
-    <div className="min-w-0 rounded-xl bg-panel px-3 py-2 sm:px-4 sm:py-3">
-      <p className="truncate text-[11px] text-tenue sm:text-xs">{nombre}</p>
-      <p className={`truncate text-base font-bold tracking-tight sm:text-2xl ${destacada ? "text-violet-200" : ""}`}>{valor}</p>
-      {nota && <p className="hidden truncate text-[11px] text-suave sm:block">{nota}</p>}
+    <div className="min-w-0 rounded-xl bg-panel px-2 py-1.5 sm:px-4 sm:py-2.5">
+      <p className="truncate text-[10px] text-tenue sm:text-xs">{nombre}</p>
+      <p className={`truncate text-sm font-bold tracking-tight sm:text-2xl ${destacada ? "text-violet-200" : ""}`}>{valor}</p>
+      {nota && <p className="hidden truncate text-[11px] text-suave md:block">{nota}</p>}
     </div>
   );
 }
 
+// En celular ocupa poco, para dejarle el alto a la conversación.
 export function Cifras({ resumen }: { resumen: Resumen }) {
   const gastado = Number(resumen.gastado_mes);
   const presupuesto = Number(resumen.presupuesto_mes ?? 0);
   const uso = presupuesto ? Math.min(100, Math.round((gastado / presupuesto) * 100)) : 0;
   return (
-    <section className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5" aria-label="Resumen">
+    <section className="grid grid-cols-4 gap-1.5 sm:gap-2 lg:grid-cols-5" aria-label="Resumen">
       <Cifra nombre="Saldo" valor={monto(resumen.saldo)} nota={resumen.moneda} />
-      <Cifra nombre="Por pagar" valor={monto(resumen.por_pagar)} nota="facturas revisadas sin pagar" />
-      <Cifra nombre="Libre" valor={monto(resumen.libre)} nota="saldo menos lo por pagar" destacada />
-      <Cifra nombre="Límite por pago" valor={monto(resumen.limite_por_pago)} nota="lo defines tú" />
-      <div className="col-span-2 min-w-0 rounded-xl bg-panel px-3 py-2 sm:col-span-1 sm:px-4 sm:py-3">
-        <p className="truncate text-[11px] text-tenue sm:text-xs">Presupuesto del mes</p>
-        <p className="truncate text-base font-bold tracking-tight sm:text-2xl">{monto(resumen.presupuesto_mes)}</p>
+      <Cifra nombre="Por pagar" valor={monto(resumen.por_pagar)} nota="facturas revisadas" />
+      <Cifra nombre="Libre" valor={monto(resumen.libre)} nota="saldo menos por pagar" destacada />
+      <Cifra nombre="Límite/pago" valor={monto(resumen.limite_por_pago)} nota="lo defines tú" />
+      <div className="col-span-4 min-w-0 rounded-xl bg-panel px-2 py-1.5 sm:px-4 sm:py-2.5 lg:col-span-1">
+        <p className="truncate text-[10px] text-tenue sm:text-xs">Presupuesto del mes</p>
+        <p className="hidden truncate text-2xl font-bold tracking-tight lg:block">{monto(resumen.presupuesto_mes)}</p>
         <div className="my-1 h-1.5 overflow-hidden rounded-full bg-alto">
           <div className="h-full rounded-full bg-marca" style={{ width: `${uso}%` }} />
         </div>
-        <p className="truncate text-[11px] text-suave">Gastado {monto(resumen.gastado_mes)}</p>
+        <p className="truncate text-[10px] text-suave sm:text-[11px]">
+          Gastado {monto(resumen.gastado_mes)}
+          <span className="lg:hidden"> de {monto(resumen.presupuesto_mes)}</span>
+        </p>
       </div>
     </section>
   );

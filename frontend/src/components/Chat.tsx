@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import type { Mensaje, Perfil, PreciosBelo, Tarjeta, TarjetaPropuesta } from "../types";
 import { Decision } from "./Decision";
 import { TarjetaPago } from "./TarjetaPago";
@@ -52,8 +52,10 @@ export function Chat({
   precios,
   alProponerRegla,
   alTerminar,
+  bienvenida,
 }: {
   perfil?: Perfil;
+  bienvenida?: ReactNode;
   mensajes: Mensaje[];
   pensando: boolean;
   precios?: PreciosBelo | null;
@@ -61,17 +63,18 @@ export function Chat({
   alTerminar: () => void;
 }) {
   const final = useRef<HTMLDivElement>(null);
+  const ultima = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // Sin devolver nada: React toma lo que devuelve un efecto como función de limpieza.
-    final.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    if (!mensajes.length && !pensando) return; // la bienvenida se lee desde arriba
+    // La respuesta se muestra desde arriba: primero se lee si quedó frenada, lista o por verificar.
+    if (!pensando && ultima.current) ultima.current.scrollIntoView({ behavior: "smooth", block: "start" });
+    else final.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [mensajes.length, pensando]);
 
   return (
     <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1" aria-live="polite">
-      <p className="max-w-xl rounded-xl bg-tarjeta p-4 text-sm text-suave">
-        Pega una factura y te digo a quién se paga, cuánto y si algo no cuadra. También puedes contarme un ingreso o cambiar tus
-        reglas. <strong className="text-texto">Nada se paga ni cambia sin tu botón.</strong>
-      </p>
+      {mensajes.length === 0 && !pensando && bienvenida}
       {mensajes.map((mensaje) =>
         mensaje.de === "persona" ? (
           <div key={mensaje.id} className="flex justify-end">
@@ -80,12 +83,15 @@ export function Chat({
             </p>
           </div>
         ) : (
-          <div key={mensaje.id} className="max-w-2xl space-y-2">
+          <div
+            key={mensaje.id}
+            ref={mensaje.id === mensajes[mensajes.length - 1]?.id ? ultima : undefined}
+            className="max-w-2xl space-y-2"
+          >
             {mensaje.texto && <p className="rounded-xl bg-tarjeta p-4 text-sm">{mensaje.texto}</p>}
             {mensaje.tarjetas.map((tarjeta, indice) => (
               <VerTarjeta key={indice} perfil={perfil} tarjeta={tarjeta} precios={precios} alProponerRegla={alProponerRegla} alTerminar={alTerminar} />
             ))}
-            {!!mensaje.tokens && <p className="text-[11px] text-tenue">{mensaje.tokens} tokens</p>}
           </div>
         ),
       )}
