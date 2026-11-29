@@ -33,6 +33,8 @@ IA_ACTIVA = (os.getenv("IA_ACTIVA") or "true").lower() == "true"
 # Interruptor: habilita o deshabilita el perfil Freelancer en una sola variable.
 FREELANCER_ACTIVO = (os.getenv("FREELANCER_ACTIVO") or "true").lower() == "true"
 
+MAX_BYTES_PDF = 1_000_000
+
 # API pública de precios de Belo (sin clave, solo lectura).
 BELO_PRECIOS_ACTIVO = (os.getenv("BELO_PRECIOS_ACTIVO") or "true").lower() == "true"
 BELO_PRECIOS_URL = os.getenv("BELO_PRECIOS_URL") or "https://api.belo.app/public/price"

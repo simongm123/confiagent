@@ -23,6 +23,19 @@ async function pedir<T>(perfil: Perfil, ruta: string, cuerpo?: unknown, metodo =
   return datos as T;
 }
 
+export async function textoDePdf(archivo: File): Promise<string> {
+  const respuesta = await fetch("/api/adjuntar", {
+    method: "POST",
+    headers: { "Content-Type": "application/pdf" },
+    body: archivo,
+  });
+  const datos = await respuesta.json().catch(() => null);
+  if (!respuesta.ok) {
+    throw new ErrorApi(respuesta.status, typeof datos?.detail === "string" ? datos.detail : "No pude leer el PDF.");
+  }
+  return datos.texto as string;
+}
+
 export function crearApi(perfil: Perfil = "agencia") {
   return {
     resumen: () => pedir<Resumen>(perfil, "/resumen"),

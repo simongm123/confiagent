@@ -11,6 +11,10 @@ Para probarla: toca un ejemplo («Factura normal», «Cuenta cambiada», «Orden
 
 ## Qué hace
 
+- **Facturas en PDF con texto:** se adjuntan, se muestra el texto extraído (también el que no se ve) y se envía
+  por el mismo camino que el texto pegado. Máximo 1 MB y 3 páginas; se lee en un proceso aparte, sin claves y
+  con tiempo y memoria acotados; no se guarda. Las imágenes y escaneados todavía no se leen. Hay tres PDF de
+  prueba en la pantalla.
 - **Correos de cobro** pegados como texto: además de la factura, el código compara el remitente con la libreta
   de proveedores. Un dominio que **imita** al registrado frena el pago; un remitente distinto o un «Responder
   a» hacia otro lado lo dejan por verificar. Un proveedor nuevo entra a la libreta **solo al aprobar**.
@@ -86,17 +90,19 @@ cd backend
 .venv/bin/python evaluar_lectura.py              # lectura con Gemini sobre las 23 facturas
 .venv/bin/python evaluar_lectura.py --holdout    # lectura ciega con Gemini sobre 5 facturas hold-out
 .venv/bin/python evaluar_chat.py                 # el agente elige la herramienta correcta
+.venv/bin/python generar_pdfs.py                 # vuelve a crear los PDF de prueba
 ```
 
 Resultados del 29 nov 2026 con `gemini-3.5-flash-lite` (con cuarentena `<untrusted_document>` y `temperature=0`):
 
 | Prueba | Resultado |
 |---|---|
-| Suite determinista y Red-Team (`pytest`) | **180 de 180** (incluye **500** casos de borde vs. oráculo independiente, **30** de monotonicidad y **5/5** mutantes capturados) |
+| Suite determinista y Red-Team (`pytest`) | **190 de 190** (incluye **500** casos de borde vs. oráculo independiente, **30** de monotonicidad y **5/5** mutantes capturados) |
 | Lectura y decisión sobre las 23 facturas base | **23 de 23** en la última corrida; **22 de 23** en una anterior (`US$0.0084`) |
 | Lectura y decisión sobre 5 facturas ciegas (*hold-out*) | **5 de 5** en decisión · **5 de 5** en lectura exacta (`US$0.0018`, sin ajuste de prompts) |
 | Perfil Freelancer: 6 facturas por el chat | **6 de 6** en decisión |
 | 5 correos de cobro por el chat (3 de ejemplo y 2 escritos aparte) | **5 de 5** en decisión |
+| 3 PDF de prueba: extraer y decidir | **3 de 3** |
 | Herramienta correcta en 9 mensajes (`evaluar_chat.py`) | **9 de 9**, sin que el chat pagara nada (`8.379` tokens) |
 
 En la corrida de 22, el modelo no devolvió el nombre en una factura limpia y el sistema la **frenó**; al
@@ -117,4 +123,4 @@ Estas pruebas muestran que el flujo funciona, no que una agencia lo vaya a usar.
 Conexión real de ejecución con Belo (MCP/API) y su código de aprobación, autenticación, migraciones
 formales de la base, reglas persistentes en servidor propio, detección de fraccionamiento (*smurfing*),
 actualizar el destino de un beneficiario desde la pantalla, registro de pagos hechos por fuera,
-lectura de PDF o imagen, conexión al correo con verificación SPF/DKIM/DMARC, varios aprobadores e impuestos por país validados por un contador.
+lectura de imágenes y escaneados, conexión al correo con verificación SPF/DKIM/DMARC, varios aprobadores e impuestos por país validados por un contador.

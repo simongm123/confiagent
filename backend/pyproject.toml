@@ -8,6 +8,7 @@ dependencies = [
   "fastapi",
   "uvicorn",
   "httpx",
+  "pypdf>=5",
   "sqlalchemy>=2",
   "psycopg[binary]",
   "pydantic>=2",

@@ -3,11 +3,13 @@
 import logging
 
 from fastapi import APIRouter, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, ConfigDict, Field
 
 from .. import config, datos_demo
 from ..dominio.dinero import a_centavos
 from ..dominio.texto import validar_contra_texto
+from ..fuentes import pdf
 from ..observabilidad import tokens
 from ..servicios import auditoria, consultas, ejecutar, proponer, visitantes
 from .dependencias import Db, DemoId, Perfil
@@ -88,6 +90,22 @@ async def chat(datos: Mensaje, demo_id: DemoId, request: Request):
         if "429 RESOURCE_EXHAUSTED" in str(error):
             raise HTTPException(429, MUCHAS_PETICIONES) from error
         raise HTTPException(503, SIN_IA) from error
+
+
+@router.post("/adjuntar")
+async def adjuntar(request: Request):
+    """Solo extrae el texto de un PDF. La persona lo revisa y lo envía por el chat, como cualquier texto."""
+    if not request.headers.get("content-type", "").startswith("application/pdf"):
+        raise HTTPException(415, "Solo puedo recibir archivos PDF.")
+    datos = bytearray()
+    async for trozo in request.stream():
+        datos += trozo
+        if len(datos) > config.MAX_BYTES_PDF:
+            raise HTTPException(413, "El PDF pesa más de 1 MB.")
+    try:
+        return {"texto": await run_in_threadpool(pdf.leer_pdf, bytes(datos))}
+    except pdf.PdfNoValido as error:
+        raise HTTPException(422, str(error)) from error
 
 
 @router.get("/movimientos")

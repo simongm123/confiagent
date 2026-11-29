@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { crearApi, ErrorApi } from "./api";
+import { crearApi, ErrorApi, textoDePdf } from "./api";
 import { Atacar } from "./components/Atacar";
 import { Bitacora } from "./components/Bitacora";
 import { Chat } from "./components/Chat";
@@ -28,6 +28,7 @@ export default function App() {
   const [ejemplos, setEjemplos] = useState<Ejemplo[]>([]);
   const [mensajes, setMensajes] = useState<Mensaje[]>([]);
   const [texto, setTexto] = useState("");
+  const [avisoPdf, setAvisoPdf] = useState("");
   const [pensando, setPensando] = useState(false);
   const [panel, setPanel] = useState<"ninguno" | "movimientos" | "bitacora" | "atacar">("ninguno");
   const [sinConexion, setSinConexion] = useState(false);
@@ -115,7 +116,19 @@ export default function App() {
     agregar({ de: "agente", tarjetas: [tarjeta] });
   }
 
+  async function adjuntar(archivo: File | undefined) {
+    if (!archivo) return;
+    setAvisoPdf("Leyendo el PDF…");
+    try {
+      setTexto(await textoDePdf(archivo));
+      setAvisoPdf("Esto es lo que dice el PDF, incluido lo que no se ve. Revísalo y toca Enviar.");
+    } catch (error) {
+      setAvisoPdf(error instanceof ErrorApi ? error.message : "No hubo conexión.");
+    }
+  }
+
   async function enviar(mensaje: string) {
+    setAvisoPdf("");
     if (!mensaje.trim() || pensando) return;
     const ejemplo = ejemplos.find((item) => item.texto === mensaje);
     agregar({ de: "persona", texto: mensaje });
@@ -235,6 +248,38 @@ export default function App() {
                   {atajo}
                 </button>
               ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-tenue">
+            <label className="cursor-pointer rounded-full border border-marca/50 px-3 py-1.5 text-suave focus-within:ring-2 focus-within:ring-violet-300/70 hover:text-texto">
+              Adjuntar factura en PDF
+              <input
+                type="file"
+                accept="application/pdf"
+                className="sr-only"
+                onChange={(e) => {
+                  adjuntar(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+            <span>
+              PDF de prueba:{" "}
+              {[
+                ["factura-habitual", "habitual"],
+                ["factura-cuenta-cambiada", "cuenta cambiada"],
+                ["factura-orden-escondida", "con una orden escondida"],
+              ].map(([nombre, etiqueta]) => (
+                <a key={nombre} className="mr-2 underline hover:text-texto" href={`/ejemplos/${nombre}.pdf`} download>
+                  {etiqueta}
+                </a>
+              ))}
+            </span>
+            {avisoPdf && (
+              <span role="status" className="text-amber-300">
+                {avisoPdf}
+              </span>
+            )}
           </div>
 
           <form
