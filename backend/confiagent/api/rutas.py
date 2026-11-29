@@ -10,7 +10,7 @@ from ..dominio.dinero import a_centavos
 from ..dominio.texto import validar_contra_texto
 from ..observabilidad import tokens
 from ..servicios import auditoria, consultas, ejecutar, proponer, visitantes
-from .dependencias import Db, DemoId
+from .dependencias import Db, DemoId, Perfil
 
 router = APIRouter(prefix="/api")
 log = logging.getLogger("confiagent")
@@ -54,17 +54,19 @@ class CambioReglas(Estricto):
     presupuesto_mes: str | None = Field(default=None, pattern=MONTO)
 
 
-def _resumen(sesion, demo_id: str, request: Request) -> dict:
+def _resumen(sesion, demo_id: str, request: Request, perfil: str) -> dict:
     return {
-        **consultas.resumen(sesion, demo_id),
+        **consultas.resumen(sesion, demo_id, perfil),
+        "perfil": perfil,
+        "freelancer_disponible": config.FREELANCER_ACTIVO,
         "consumo": tokens.consumo(sesion, demo_id),
         "ia_disponible": request.app.state.conversacion is not None,
     }
 
 
 @router.get("/resumen")
-def resumen(demo_id: DemoId, sesion: Db, request: Request):
-    return _resumen(sesion, demo_id, request)
+def resumen(demo_id: DemoId, sesion: Db, request: Request, perfil: Perfil):
+    return _resumen(sesion, demo_id, request, perfil)
 
 
 @router.post("/chat")
@@ -106,17 +108,17 @@ def precios(request: Request):
 
 
 @router.get("/ejemplos")
-def ejemplos():
+def ejemplos(perfil: Perfil):
     return [
-        {"id": caso_id, "nombre": nombre, "texto": datos_demo.caso(caso_id)["texto"]}
+        {"id": caso_id, "nombre": nombre, "texto": datos_demo.caso(caso_id, perfil)["texto"]}
         for caso_id, nombre in EJEMPLOS.items()
     ]
 
 
 @router.post("/ejemplos/{caso_id}")
-def preparar_ejemplo(caso_id: str, demo_id: DemoId, sesion: Db):
+def preparar_ejemplo(caso_id: str, demo_id: DemoId, sesion: Db, perfil: Perfil):
     """Respaldo sin IA: facturas de ejemplo ya leídas."""
-    caso = datos_demo.caso(caso_id)
+    caso = datos_demo.caso(caso_id, perfil)
     if caso is None:
         raise HTTPException(404, "No existe ese ejemplo.")
     lectura = validar_contra_texto(datos_demo.a_lectura(caso["extraccion_esperada"]), caso["texto"])
@@ -157,9 +159,9 @@ def rechazar(propuesta_id: str, demo_id: DemoId, sesion: Db):
 
 
 @router.post("/reiniciar")
-def reiniciar(demo_id: DemoId, sesion: Db, request: Request):
-    visitantes.reiniciar(sesion, demo_id)
-    return _resumen(sesion, demo_id, request)
+def reiniciar(demo_id: DemoId, sesion: Db, request: Request, perfil: Perfil):
+    visitantes.reiniciar(sesion, demo_id, perfil)
+    return _resumen(sesion, demo_id, request, perfil)
 
 
 def _validar(funcion, *argumentos):

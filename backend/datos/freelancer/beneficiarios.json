@@ -1,0 +1,29 @@
+[
+  {
+    "id": "F01",
+    "nombre": "Mateo Cruz",
+    "servicio": "Edición de video",
+    "destino": {
+      "tipo": "belotag",
+      "valor": "demo-mateo-ficticio"
+    }
+  },
+  {
+    "id": "F02",
+    "nombre": "Nube Demo Hosting",
+    "servicio": "Hosting",
+    "destino": {
+      "tipo": "red_1",
+      "valor": "DEMO-R1-HOSTING-0001"
+    }
+  },
+  {
+    "id": "F03",
+    "nombre": "Coworking La Setenta",
+    "servicio": "Puesto de trabajo",
+    "destino": {
+      "tipo": "belotag",
+      "valor": "demo-cowork-ficticio"
+    }
+  }
+]

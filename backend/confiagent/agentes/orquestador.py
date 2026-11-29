@@ -12,7 +12,7 @@ from ..observabilidad import tokens
 from .herramientas import crear_herramientas
 from .lector import Lector
 
-INSTRUCCION = """Eres ConfiAgent, el asistente de pagos de una agencia. Respondes en español sencillo.
+INSTRUCCION = """Eres ConfiAgent, el asistente de pagos de una agencia o de un freelancer. Respondes en español sencillo.
 
 Elige UNA herramienta según el mensaje:
 - Una factura, cuenta de cobro o datos de un pago por hacer (aunque venga en otro idioma, mal escrita

@@ -1,8 +1,10 @@
 import { useState } from "react";
-import { api, ErrorApi } from "../api";
+import { crearApi, ErrorApi } from "../api";
+import type { Perfil } from "../types";
 
 /** Los botones que sí hacen algo. Aprobar pide una segunda confirmación y no llama a la IA. */
 export function Decision(props: {
+  perfil?: Perfil;
   propuestaId: string;
   accion: string;
   resumen: string;
@@ -17,9 +19,10 @@ export function Decision(props: {
   async function enviar(aprobar: boolean) {
     setOcupado(true);
     try {
+      const cliente = crearApi(props.perfil ?? "agencia");
       const respuesta = aprobar
-        ? await api.confirmar(props.propuestaId, props.verificado ?? false)
-        : await api.rechazar(props.propuestaId);
+        ? await cliente.confirmar(props.propuestaId, props.verificado ?? false)
+        : await cliente.rechazar(props.propuestaId);
       setResultado({ texto: respuesta.mensaje, bien: aprobar });
     } catch (error) {
       setResultado({ texto: error instanceof ErrorApi ? error.message : "No hubo conexión.", bien: false });

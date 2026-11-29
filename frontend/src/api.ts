@@ -1,4 +1,4 @@
-import type { BitacoraData, Ejemplo, Movimiento, PreciosBelo, RespuestaChat, Resumen, TarjetaPago, TarjetaPropuesta } from "./types";
+import type { BitacoraData, Ejemplo, Movimiento, Perfil, PreciosBelo, RespuestaChat, Resumen, TarjetaPago, TarjetaPropuesta } from "./types";
 
 export class ErrorApi extends Error {
   constructor(
@@ -9,10 +9,10 @@ export class ErrorApi extends Error {
   }
 }
 
-async function pedir<T>(ruta: string, cuerpo?: unknown, metodo = cuerpo ? "POST" : "GET"): Promise<T> {
+async function pedir<T>(perfil: Perfil, ruta: string, cuerpo?: unknown, metodo = cuerpo ? "POST" : "GET"): Promise<T> {
   const respuesta = await fetch(`/api${ruta}`, {
     method: metodo,
-    headers: cuerpo ? { "Content-Type": "application/json" } : undefined,
+    headers: { "X-Perfil": perfil, ...(cuerpo ? { "Content-Type": "application/json" } : {}) },
     body: cuerpo ? JSON.stringify(cuerpo) : undefined,
   });
   const datos = await respuesta.json().catch(() => null);
@@ -23,22 +23,26 @@ async function pedir<T>(ruta: string, cuerpo?: unknown, metodo = cuerpo ? "POST"
   return datos as T;
 }
 
-export const api = {
-  resumen: () => pedir<Resumen>("/resumen"),
-  movimientos: () => pedir<Movimiento[]>("/movimientos"),
-  pendientes: () => pedir<TarjetaPago[]>("/pendientes"),
-  eventos: () => pedir<BitacoraData>("/eventos"),
-  precios: () => pedir<PreciosBelo>("/precios"),
-  ejemplos: () => pedir<Ejemplo[]>("/ejemplos"),
-  prepararEjemplo: (id: string) => pedir<TarjetaPago>(`/ejemplos/${id}`, undefined, "POST"),
-  proponerRegla: (datos: { limite_por_pago?: string | null; presupuesto_mes?: string | null }) =>
-    pedir<TarjetaPropuesta>("/reglas/proponer", datos),
-  chat: (mensaje: string) => pedir<RespuestaChat>("/chat", { mensaje }),
-  confirmar: (id: string, verificado: boolean) =>
-    pedir<{ mensaje: string }>(`/propuestas/${id}/confirmar`, { verificado }),
-  rechazar: (id: string) => pedir<{ mensaje: string }>(`/propuestas/${id}/rechazar`, undefined, "POST"),
-  reiniciar: () => pedir<Resumen>("/reiniciar", undefined, "POST"),
-};
+export function crearApi(perfil: Perfil = "agencia") {
+  return {
+    resumen: () => pedir<Resumen>(perfil, "/resumen"),
+    movimientos: () => pedir<Movimiento[]>(perfil, "/movimientos"),
+    pendientes: () => pedir<TarjetaPago[]>(perfil, "/pendientes"),
+    eventos: () => pedir<BitacoraData>(perfil, "/eventos"),
+    precios: () => pedir<PreciosBelo>(perfil, "/precios"),
+    ejemplos: () => pedir<Ejemplo[]>(perfil, "/ejemplos"),
+    prepararEjemplo: (id: string) => pedir<TarjetaPago>(perfil, `/ejemplos/${id}`, undefined, "POST"),
+    proponerRegla: (datos: { limite_por_pago?: string | null; presupuesto_mes?: string | null }) =>
+      pedir<TarjetaPropuesta>(perfil, "/reglas/proponer", datos),
+    chat: (mensaje: string) => pedir<RespuestaChat>(perfil, "/chat", { mensaje }),
+    confirmar: (id: string, verificado: boolean) =>
+      pedir<{ mensaje: string }>(perfil, `/propuestas/${id}/confirmar`, { verificado }),
+    rechazar: (id: string) => pedir<{ mensaje: string }>(perfil, `/propuestas/${id}/rechazar`, undefined, "POST"),
+    reiniciar: () => pedir<Resumen>(perfil, "/reiniciar", undefined, "POST"),
+  };
+}
+
+export const api = crearApi("agencia");
 
 /** "1200.50" -> "1.200,50" sin pasar por coma flotante. */
 export function monto(valor: string | null): string {

@@ -10,8 +10,8 @@ from ..dominio.modelos import clave_nombre, clave_numero
 from .modelos import Beneficiario, Movimiento, Regla
 
 
-def sembrar(sesion: Session, demo_id: str) -> None:
-    reglas = datos_demo.reglas_iniciales()
+def sembrar(sesion: Session, demo_id: str, perfil: str = datos_demo.AGENCIA) -> None:
+    reglas = datos_demo.reglas_iniciales(perfil)
     sesion.add(
         Regla(
             demo_id=demo_id,
@@ -21,7 +21,7 @@ def sembrar(sesion: Session, demo_id: str) -> None:
         )
     )
     por_id = {}
-    for item in datos_demo.beneficiarios():
+    for item in datos_demo.beneficiarios(perfil):
         por_id[item["id"]] = item
         sesion.add(
             Beneficiario(
@@ -32,7 +32,7 @@ def sembrar(sesion: Session, demo_id: str) -> None:
                 destino_valor=item["destino"]["valor"],
             )
         )
-    for item in datos_demo.historial():
+    for item in datos_demo.historial(perfil):
         pago = item["tipo"] == "pago"
         sesion.add(
             Movimiento(

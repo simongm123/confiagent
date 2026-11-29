@@ -1,5 +1,7 @@
 // Formas que devuelve la API (backend/confiagent/servicios y api).
 
+export type Perfil = "agencia" | "freelancer";
+
 export type Destino = { tipo: "belotag" | "red_1" | "red_2"; valor: string };
 
 export type Consumo = { total: number; costo_usd: number; tope: number };
@@ -16,6 +18,8 @@ export type Resumen = {
   presupuesto_mes: string | null;
   consumo: Consumo;
   ia_disponible: boolean;
+  perfil?: Perfil;
+  freelancer_disponible?: boolean;
 };
 
 export type Contrafactual = {

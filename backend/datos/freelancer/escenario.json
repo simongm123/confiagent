@@ -1,0 +1,16 @@
+{
+  "aviso": "Todo es inventado. Los destinos DEMO no existen.",
+  "agencia": "Valentina, diseñadora freelance (inventada)",
+  "moneda": "USDT",
+  "fecha_de_hoy": "2026-11-20",
+  "reglas": {
+    "limite_por_pago": "400.00",
+    "presupuesto_mes": "1200.00",
+    "dias_monto_repetido": 7
+  },
+  "comisiones": {
+    "belotag": "0.00",
+    "red_1": "1.00",
+    "red_2": "2.00"
+  }
+}

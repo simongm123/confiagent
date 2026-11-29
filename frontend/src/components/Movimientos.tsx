@@ -10,7 +10,12 @@ export function Movimientos({ filas, alCerrar }: { filas: Movimiento[]; alCerrar
           Cerrar
         </button>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div
+        className="min-h-0 flex-1 overflow-y-auto"
+        role="region"
+        aria-label="Tabla de ingresos y egresos"
+        tabIndex={0}
+      >
         <table className="w-full text-sm">
           <thead className="sticky top-0 bg-panel text-left text-[11px] uppercase text-tenue">
             <tr>

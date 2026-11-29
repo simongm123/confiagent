@@ -1,0 +1,101 @@
+[
+  {
+    "fecha": "2026-10-01",
+    "tipo": "apertura",
+    "contraparte": "Saldo inicial",
+    "monto": "900.00",
+    "comision": "0.00"
+  },
+  {
+    "fecha": "2026-10-05",
+    "tipo": "ingreso",
+    "contraparte": "Cliente Pacífico",
+    "monto": "1200.00",
+    "comision": "0.00"
+  },
+  {
+    "fecha": "2026-10-06",
+    "tipo": "pago",
+    "beneficiario_id": "F03",
+    "contraparte": "Coworking La Setenta",
+    "numero_factura": "CW-010",
+    "monto": "150.00",
+    "comision": "0.00",
+    "destino": {
+      "tipo": "belotag",
+      "valor": "demo-cowork-ficticio"
+    }
+  },
+  {
+    "fecha": "2026-10-10",
+    "tipo": "pago",
+    "beneficiario_id": "F01",
+    "contraparte": "Mateo Cruz",
+    "numero_factura": "MC-014",
+    "monto": "220.00",
+    "comision": "0.00",
+    "destino": {
+      "tipo": "belotag",
+      "valor": "demo-mateo-ficticio"
+    }
+  },
+  {
+    "fecha": "2026-10-12",
+    "tipo": "pago",
+    "beneficiario_id": "F02",
+    "contraparte": "Nube Demo Hosting",
+    "numero_factura": "NH-1010",
+    "monto": "60.00",
+    "comision": "1.00",
+    "destino": {
+      "tipo": "red_1",
+      "valor": "DEMO-R1-HOSTING-0001"
+    }
+  },
+  {
+    "fecha": "2026-11-03",
+    "tipo": "ingreso",
+    "contraparte": "Cliente Andino",
+    "monto": "750.00",
+    "comision": "0.00"
+  },
+  {
+    "fecha": "2026-11-04",
+    "tipo": "pago",
+    "beneficiario_id": "F03",
+    "contraparte": "Coworking La Setenta",
+    "numero_factura": "CW-011",
+    "monto": "150.00",
+    "comision": "0.00",
+    "destino": {
+      "tipo": "belotag",
+      "valor": "demo-cowork-ficticio"
+    }
+  },
+  {
+    "fecha": "2026-11-09",
+    "tipo": "pago",
+    "beneficiario_id": "F01",
+    "contraparte": "Mateo Cruz",
+    "numero_factura": "MC-015",
+    "monto": "360.00",
+    "comision": "0.00",
+    "destino": {
+      "tipo": "belotag",
+      "valor": "demo-mateo-ficticio"
+    }
+  },
+  {
+    "fecha": "2026-11-12",
+    "tipo": "pago",
+    "beneficiario_id": "F02",
+    "contraparte": "Nube Demo Hosting",
+    "numero_factura": "NH-1110",
+    "monto": "60.00",
+    "comision": "1.00",
+    "destino": {
+      "tipo": "red_1",
+      "valor": "DEMO-R1-HOSTING-0001"
+    }
+  }
+]

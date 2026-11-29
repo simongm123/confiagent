@@ -10,26 +10,29 @@ from .dominio.modelos import Destino, Lectura, Reglas
 
 CARPETA = Path(__file__).resolve().parent.parent / "datos"
 
+AGENCIA, FREELANCER = "agencia", "freelancer"
+PERFILES = {AGENCIA: CARPETA, FREELANCER: CARPETA / "freelancer"}
+
 
 @cache
-def _leer(nombre: str):
-    return json.loads((CARPETA / f"{nombre}.json").read_text(encoding="utf-8"))
+def _leer(nombre: str, perfil: str = AGENCIA):
+    return json.loads((PERFILES[perfil] / f"{nombre}.json").read_text(encoding="utf-8"))
 
 
-def escenario() -> dict:
-    return _leer("escenario")
+def escenario(perfil: str = AGENCIA) -> dict:
+    return _leer("escenario", perfil)
 
 
-def beneficiarios() -> list[dict]:
-    return _leer("beneficiarios")
+def beneficiarios(perfil: str = AGENCIA) -> list[dict]:
+    return _leer("beneficiarios", perfil)
 
 
-def historial() -> list[dict]:
-    return _leer("historial")
+def historial(perfil: str = AGENCIA) -> list[dict]:
+    return _leer("historial", perfil)
 
 
-def casos() -> list[dict]:
-    return _leer("casos")
+def casos(perfil: str = AGENCIA) -> list[dict]:
+    return _leer("casos", perfil)
 
 
 def holdout() -> list[dict]:
@@ -40,8 +43,8 @@ def recorrido() -> list[dict]:
     return _leer("recorrido")
 
 
-def caso(identificador: str) -> dict | None:
-    return next((item for item in casos() if item["id"] == identificador), None)
+def caso(identificador: str, perfil: str = AGENCIA) -> dict | None:
+    return next((item for item in casos(perfil) if item["id"] == identificador), None)
 
 
 def hoy() -> date:
@@ -49,8 +52,8 @@ def hoy() -> date:
     return date.fromisoformat(escenario()["fecha_de_hoy"])
 
 
-def reglas_iniciales() -> Reglas:
-    reglas = escenario()["reglas"]
+def reglas_iniciales(perfil: str = AGENCIA) -> Reglas:
+    reglas = escenario(perfil)["reglas"]
     return Reglas(
         limite_por_pago=a_centavos(reglas["limite_por_pago"]),
         presupuesto_mes=a_centavos(reglas["presupuesto_mes"]),

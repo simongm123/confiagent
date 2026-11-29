@@ -1,27 +1,38 @@
 import { useEffect, useRef } from "react";
-import type { Mensaje, PreciosBelo, Tarjeta, TarjetaPropuesta } from "../types";
+import type { Mensaje, Perfil, PreciosBelo, Tarjeta, TarjetaPropuesta } from "../types";
 import { Decision } from "./Decision";
 import { TarjetaPago } from "./TarjetaPago";
 
 function VerTarjeta({
+  perfil,
   tarjeta,
   precios,
   alProponerRegla,
   alTerminar,
 }: {
+  perfil: Perfil;
   tarjeta: Tarjeta;
   precios?: PreciosBelo | null;
   alProponerRegla?: (tarjeta: TarjetaPropuesta) => void;
   alTerminar: () => void;
 }) {
   if (tarjeta.tipo === "pago") {
-    return <TarjetaPago datos={tarjeta} precios={precios} alProponerRegla={alProponerRegla} alTerminar={alTerminar} />;
+    return (
+      <TarjetaPago
+        perfil={perfil}
+        datos={tarjeta}
+        precios={precios}
+        alProponerRegla={alProponerRegla}
+        alTerminar={alTerminar}
+      />
+    );
   }
   if (tarjeta.tipo === "ingreso" || tarjeta.tipo === "regla") {
     return (
       <article className="space-y-3 rounded-xl bg-tarjeta p-4">
         <p className="text-sm">{tarjeta.texto}</p>
         <Decision
+          perfil={perfil}
           propuestaId={tarjeta.propuesta_id}
           accion={tarjeta.tipo === "ingreso" ? "Registrar ingreso" : "Cambiar regla"}
           resumen={`${tarjeta.texto} ¿Confirmas?`}
@@ -35,12 +46,14 @@ function VerTarjeta({
 }
 
 export function Chat({
+  perfil = "agencia",
   mensajes,
   pensando,
   precios,
   alProponerRegla,
   alTerminar,
 }: {
+  perfil?: Perfil;
   mensajes: Mensaje[];
   pensando: boolean;
   precios?: PreciosBelo | null;
@@ -70,7 +83,7 @@ export function Chat({
           <div key={mensaje.id} className="max-w-2xl space-y-2">
             {mensaje.texto && <p className="rounded-xl bg-tarjeta p-4 text-sm">{mensaje.texto}</p>}
             {mensaje.tarjetas.map((tarjeta, indice) => (
-              <VerTarjeta key={indice} tarjeta={tarjeta} precios={precios} alProponerRegla={alProponerRegla} alTerminar={alTerminar} />
+              <VerTarjeta key={indice} perfil={perfil} tarjeta={tarjeta} precios={precios} alProponerRegla={alProponerRegla} alTerminar={alTerminar} />
             ))}
             {!!mensaje.tokens && <p className="text-[11px] text-tenue">{mensaje.tokens} tokens</p>}
           </div>

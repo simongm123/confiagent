@@ -61,13 +61,14 @@ def por_pagar(sesion: Session, demo_id: str) -> int:
     return sum(unicas.values())
 
 
-def resumen(sesion: Session, demo_id: str) -> dict:
+def resumen(sesion: Session, demo_id: str, perfil: str = datos_demo.AGENCIA) -> dict:
     actual = contexto(sesion, demo_id)
     pendiente = por_pagar(sesion, demo_id)
+    info = datos_demo.escenario(perfil)
     return {
         "fecha": actual.hoy.isoformat(),
-        "agencia": datos_demo.escenario()["agencia"],
-        "moneda": datos_demo.escenario()["moneda"],
+        "agencia": info["agencia"],
+        "moneda": info["moneda"],
         "saldo": a_texto(actual.saldo),
         "por_pagar": a_texto(pendiente),
         "libre": a_texto(actual.saldo - pendiente),

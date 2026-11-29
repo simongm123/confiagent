@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { api, ErrorApi, monto } from "../api";
-import type { Destino, PreciosBelo, TarjetaPago as Datos, TarjetaPropuesta } from "../types";
+import { crearApi, ErrorApi, monto } from "../api";
+import type { Destino, Perfil, PreciosBelo, TarjetaPago as Datos, TarjetaPropuesta } from "../types";
 import { Decision } from "./Decision";
 
 const ESTADOS = {
@@ -44,11 +44,13 @@ function referenciaLocal(total: string | null, precios?: PreciosBelo | null): st
 }
 
 export function TarjetaPago({
+  perfil = "agencia",
   datos,
   precios,
   alProponerRegla,
   alTerminar,
 }: {
+  perfil?: Perfil;
   datos: Datos;
   precios?: PreciosBelo | null;
   alProponerRegla?: (tarjeta: TarjetaPropuesta) => void;
@@ -69,7 +71,7 @@ export function TarjetaPago({
     setProponiendo(true);
     setErrorAjuste(null);
     try {
-      const tarjeta = await api.proponerRegla({
+      const tarjeta = await crearApi(perfil).proponerRegla({
         limite_por_pago: datos.contrafactual.limite_por_pago,
         presupuesto_mes: datos.contrafactual.presupuesto_mes,
       });
@@ -163,6 +165,7 @@ export function TarjetaPago({
       )}
 
       <Decision
+        perfil={perfil}
         propuestaId={datos.propuesta_id}
         accion={datos.estado === "frenada" ? "" : "Aprobar pago"}
         resumen={`Vas a pagar ${monto(datos.total)} USDT (con comisión) a ${datos.beneficiario}. El pago es simulado.`}
