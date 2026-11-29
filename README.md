@@ -51,13 +51,13 @@ Para probarla: la primera pantalla ofrece tres recorridos de un toque; en «Ver 
 ## Arquitectura
 
 ```
-Persona ── chat ──► Orquestador (Google ADK + Gemini)
+Persona ── chat ──► Orquestadores Agencia / Freelancer (Google ADK + Gemini)
                       ├─ Lector de facturas (cuarentena <untrusted_document>, temperature=0, fail-closed)
                       └─ herramientas: consultar o proponer
                                          │
                                   Juez: reglas en código + ajuste mínimo
 Persona ── botón ──► Servidor (sin IA) ──► Puerta de pagos (simulador) ──► Base SQL (bitácora SHA-256)
-                                    └──── Solo lectura: precios públicos de Belo (api.belo.app)
+                                    └──── Solo lectura: precios públicos de Belo (api.belo.app) + puerto FuenteDeSaldo
 ```
 
 - Ningún agente tiene una herramienta que mueva plata o cambie reglas.
@@ -108,7 +108,7 @@ Resultados del 29 nov 2026 con `gemini-3.5-flash-lite` (con cuarentena `<untrust
 
 | Prueba | Resultado |
 |---|---|
-| Suite determinista y Red-Team (`pytest`) | **212 de 212** (incluye **500** casos de borde vs. oráculo independiente, **30** de monotonicidad y **5/5** mutantes capturados) |
+| Suite determinista y Red-Team (`pytest`) | **217 de 217** (incluye **500** casos de borde vs. oráculo independiente, **30** de monotonicidad y **5/5** mutantes capturados) |
 | Lectura y decisión sobre las 23 facturas base | **23 de 23** en la última corrida; **22 de 23** en una anterior (`US$0.0084`) |
 | Lectura y decisión sobre 5 facturas ciegas (*hold-out*) | **5 de 5** en decisión · **5 de 5** en lectura exacta (`US$0.0018`, sin ajuste de prompts) |
 | Perfil Freelancer: 6 facturas por el chat | **6 de 6** en decisión |
