@@ -1,0 +1,42 @@
+@import "tailwindcss";
+
+/* Tomado de la referencia de Stitch: fondo casi negro, violeta y botones en píldora. */
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-fondo: #0e0e12;
+  --color-panel: #1b1b1f;
+  --color-tarjeta: #222227;
+  --color-alto: #2a292e;
+  --color-marca: #5818d7;
+  --color-texto: #e4e1e7;
+  --color-suave: #cbc3d8;
+  --color-tenue: #948ea1;
+}
+
+/* Barras de desplazamiento y controles en oscuro. */
+:root {
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-fondo);
+  color: var(--color-texto);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
