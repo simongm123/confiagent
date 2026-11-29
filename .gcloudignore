@@ -12,3 +12,5 @@ CLAUDE.md
 **/.env.*
 **/*.db
 **/._*
+**/.ruff_cache/
+**/.pytest_cache/

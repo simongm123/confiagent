@@ -79,7 +79,8 @@ async def chat(datos: Mensaje, demo_id: DemoId, request: Request):
     except Exception as error:
         # El tipo de error basta para depurar; el mensaje del usuario no va a los registros.
         log.error("Fallo del asistente: %s", type(error).__name__)
-        if "RESOURCE_EXHAUSTED" in str(error):
+        # Solo el 429 se arregla esperando; el 402 (sin saldo) también dice RESOURCE_EXHAUSTED.
+        if "429 RESOURCE_EXHAUSTED" in str(error):
             raise HTTPException(429, MUCHAS_PETICIONES) from error
         raise HTTPException(503, SIN_IA) from error
 

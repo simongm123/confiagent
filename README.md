@@ -5,6 +5,10 @@ Prototipo para el reto "Banca agéntica" (Belo) de la Hackathon 30X.
 
 **La IA entiende, el código decide, la persona autoriza.**
 
+**Demo:** https://confiagent-56874913841.us-central1.run.app (sin registro; datos inventados y pagos simulados).
+
+Para probarla: toca un ejemplo («Factura normal», «Cuenta cambiada», «Orden escondida») o pega una factura.
+
 ## Qué hace
 
 - Una sola pantalla: saldo, por pagar, libre, límite por pago, presupuesto del mes y una conversación.

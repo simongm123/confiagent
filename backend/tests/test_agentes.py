@@ -158,6 +158,19 @@ def test_el_limite_del_proveedor_se_explica(armar, monkeypatch):
     assert "Espera un minuto" in respuesta.json()["detail"]
 
 
+def test_sin_saldo_no_pide_esperar(armar, monkeypatch):
+    cliente, _ = armar()
+
+    async def sin_saldo(*_args, **_kwargs):
+        raise RuntimeError("402 RESOURCE_EXHAUSTED")
+
+    monkeypatch.setattr(cliente.app.state.conversacion, "responder", sin_saldo)
+    respuesta = cliente.post("/api/chat", json={"mensaje": "hola"})
+
+    assert respuesta.status_code == 503
+    assert "Espera" not in respuesta.json()["detail"]
+
+
 def test_un_mensaje_demasiado_largo_se_rechaza(armar):
     cliente, modelo = armar()
 
