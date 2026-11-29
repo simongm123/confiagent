@@ -11,6 +11,8 @@ Para probarla: toca un ejemplo («Factura normal», «Cuenta cambiada», «Orden
 
 ## Qué hace
 
+- Dos perfiles de demostración con datos propios: **Agencia** (el caso principal) y **Freelancer** (una
+  diseñadora independiente inventada, con límites menores). Las mismas reglas y el mismo juez.
 - Una sola pantalla: saldo, por pagar, libre, límite por pago, presupuesto del mes y una conversación.
 - Se pega una factura y el agente dice a quién se paga, cuánto, con qué comisión, hasta cuándo vale la propuesta (15 minutos) y una referencia en vivo en COP y ARS consultando los precios públicos de Belo.
 - Cada pago queda **listo**, **por verificar** o **frenado**, con el motivo en lenguaje simple. Cuando las reglas son lo único que objeta (sin ninguna otra alerta), calcula y verifica un **ajuste mínimo** proponible con un botón.
@@ -88,6 +90,7 @@ Resultados del 29 nov 2026 con `gemini-3.5-flash-lite` (con cuarentena `<untrust
 | Suite determinista y Red-Team (`pytest`) | **164 de 164** (incluye **500** casos de borde vs. oráculo independiente, **30** de monotonicidad y **5/5** mutantes capturados) |
 | Lectura y decisión sobre las 23 facturas base | **23 de 23** en una corrida y **22 de 23** en la última (`US$0.0083`) |
 | Lectura y decisión sobre 5 facturas ciegas (*hold-out*) | **5 de 5** en decisión · **5 de 5** en lectura exacta (`US$0.0018`, sin ajuste de prompts) |
+| Perfil Freelancer: 6 facturas por el chat | **6 de 6** en decisión |
 | Herramienta correcta en 9 mensajes (`evaluar_chat.py`) | **9 de 9**, sin que el chat pagara nada (`8.379` tokens) |
 
 En la corrida de 22, el modelo no devolvió el nombre en una factura limpia y el sistema la **frenó**; al
