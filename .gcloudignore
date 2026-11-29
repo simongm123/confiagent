@@ -1,0 +1,14 @@
+# Lo que no se envía a Cloud Build.
+.git
+.gcloudignore
+.claude/
+CLAUDE.md
+**/node_modules/
+**/dist/
+**/.venv/
+**/__pycache__/
+**/*.egg-info/
+**/.env
+**/.env.*
+**/*.db
+**/._*
