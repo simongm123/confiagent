@@ -268,7 +268,7 @@ export default function App() {
             {resumen && !resumen.ia_disponible ? (
               <p className="text-amber-300">La IA está apagada: elige un ejemplo y envíalo para probar las reglas y el pago.</p>
             ) : (
-              <span>Datos inventados · Esc cierra el panel lateral</span>
+              <span>Usa datos inventados: no pegues facturas ni correos reales</span>
             )}
             {resumen && (
               <span>

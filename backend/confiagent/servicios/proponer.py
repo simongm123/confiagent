@@ -75,7 +75,7 @@ def tarjeta_pago(
     }
 
 
-def proponer_pago(sesion: Session, demo_id: str, lectura: Lectura, texto: str) -> dict:
+def proponer_pago(sesion: Session, demo_id: str, lectura: Lectura) -> dict:
     """Pasa la factura por el juez y la deja esperando el botón (o frenada, con el motivo)."""
     actual = leer_contexto(sesion, demo_id)
     veredicto = evaluar(lectura, actual)
@@ -92,7 +92,6 @@ def proponer_pago(sesion: Session, demo_id: str, lectura: Lectura, texto: str) -
         total=veredicto.total,
         estado=veredicto.estado.value,
         motivos=motivos_explicados(lectura, actual, veredicto),
-        texto=texto,
     )
     sesion.add(factura)
     sesion.flush()

@@ -131,7 +131,7 @@ export function TarjetaPago({
         <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-tenue">
           {vigencia && (
             <span>
-              Cotización válida {datos.minutos_vigencia ?? 15} min · hasta {vigencia}
+              Esta propuesta vence a las {vigencia}
             </span>
           )}
           {refLocal && <span>{refLocal}</span>}

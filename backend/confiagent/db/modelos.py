@@ -61,6 +61,7 @@ class Factura(Base):
     estado: Mapped[str] = mapped_column(String(20))  # lista | por_verificar | frenada
     motivos: Mapped[list] = mapped_column(JSON, default=list)  # [{codigo, texto}]
     situacion: Mapped[str] = mapped_column(String(20), default="pendiente")  # pendiente | pagada | rechazada
+    # Siempre vacío: el documento que pega la persona no se guarda, solo los datos extraídos.
     texto: Mapped[str] = mapped_column(Text, default="")
     creada: Mapped[datetime] = mapped_column(default=ahora)
 

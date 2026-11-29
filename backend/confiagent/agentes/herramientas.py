@@ -49,7 +49,7 @@ def crear_herramientas(fabrica, lector: Lector) -> list:
         demo_id, texto = tool_context.user_id, _mensaje_original(tool_context)
         lectura = validar_contra_texto(await lector.leer(demo_id, texto), texto)
         with fabrica() as sesion:
-            return _listo(tool_context, proponer.proponer_pago(sesion, demo_id, lectura, texto))
+            return _listo(tool_context, proponer.proponer_pago(sesion, demo_id, lectura))
 
     def proponer_ingreso(monto: str, contraparte: str, tool_context: ToolContext) -> dict:
         """Úsala cuando la persona cuenta que le entró plata.

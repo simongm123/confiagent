@@ -60,11 +60,12 @@ def _aparece_numero(numero: str, texto: str) -> bool:
 
 
 def _aparece_destino(destino: Destino, texto: str) -> bool:
-    valor = plegar_texto(destino.valor).strip()
+    # Sin plegar: una cuenta con letras de otro alfabeto no es la misma cuenta, y debe frenar.
+    valor = destino.valor.strip()
     if not valor:
         return False
     banderas = re.IGNORECASE if destino.tipo == "belotag" else 0
-    return re.search(rf"(?<![\w-]){re.escape(valor)}(?![\w-])", plegar_texto(texto), banderas) is not None
+    return re.search(rf"(?<![\w-]){re.escape(valor)}(?![\w-])", texto, banderas) is not None
 
 
 def validar_contra_texto(lectura: Lectura, texto: str) -> Lectura:

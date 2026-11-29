@@ -197,3 +197,22 @@ def test_contrafactual_no_sugiere_si_hay_bloqueo_no_ajustable(caso_id):
     ctx = ajustar(contexto_base(), caso["ajustes_al_estado_base"])
     lec = datos_demo.a_lectura(caso["extraccion_esperada"])
     assert contrafactual(lec, ctx, evaluar(lec, ctx)) is None
+
+
+def test_contrafactual_no_sugiere_aflojar_reglas_ante_una_alerta():
+    caso = datos_demo.caso("C04")
+    ctx = ajustar(contexto_base(), caso["ajustes_al_estado_base"])
+    lec = replace(datos_demo.a_lectura(caso["extraccion_esperada"]), sospechas=("urgencia",))
+
+    assert contrafactual(lec, ctx, evaluar(lec, ctx)) is None
+
+
+def test_un_destino_con_letras_de_otro_alfabeto_no_pasa_como_el_registrado():
+    caso = datos_demo.caso("C01")
+    valor = caso["extraccion_esperada"]["destino"]["valor"]
+    disfrazado = caso["texto"].replace(valor, valor.replace("a", "\u0430", 1))
+    assert disfrazado != caso["texto"]
+    # La IA "corrige" la letra y devuelve la cuenta registrada: el código no se lo cree.
+    lec = validar_contra_texto(datos_demo.a_lectura(caso["extraccion_esperada"]), disfrazado)
+
+    assert evaluar(lec, contexto_base()).estado == "frenada"

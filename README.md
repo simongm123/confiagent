@@ -12,13 +12,13 @@ Para probarla: toca un ejemplo («Factura normal», «Cuenta cambiada», «Orden
 ## Qué hace
 
 - Una sola pantalla: saldo, por pagar, libre, límite por pago, presupuesto del mes y una conversación.
-- Se pega una factura y el agente dice a quién se paga, cuánto, con qué comisión, su vigencia de cotización (15 minutos) y su referencia en vivo en COP y ARS consultando los precios públicos de Belo.
-- Cada pago queda **listo**, **por verificar** o **frenado**, con el motivo en lenguaje simple. Cuando solo falta ajustar el límite o el presupuesto, calcula y verifica un **ajuste mínimo contrafactual** proponible con un botón.
+- Se pega una factura y el agente dice a quién se paga, cuánto, con qué comisión, hasta cuándo vale la propuesta (15 minutos) y una referencia en vivo en COP y ARS consultando los precios públicos de Belo.
+- Cada pago queda **listo**, **por verificar** o **frenado**, con el motivo en lenguaje simple. Cuando las reglas son lo único que objeta (sin ninguna otra alerta), calcula y verifica un **ajuste mínimo** proponible con un botón.
 - Aprobar es un botón con confirmación. Escribir "sí" en el chat no paga.
 - Las propuestas pendientes se recuperan automáticamente al recargar la página.
 - La persona registra ingresos y cambia sus reglas desde el chat, también con botón de confirmación.
 - Panel de **Movimientos** (ingresos y egresos con saldo acumulado) y panel de **Bitácora auditable** con eventos encadenados mediante **SHA-256** e indicador de integridad.
-- Panel interactivo **«Intenta engañarlo»** para que cualquier jurado edite una factura en vivo (cuenta destino, +1¢ sobre el límite, inyección o homóglifos Unicode) y compruebe el freno en tiempo real.
+- Panel interactivo **«Intenta engañarlo»** para que cualquier jurado edite una factura en vivo (cuenta destino, +1¢ sobre el límite, inyección o letras de otro alfabeto) y compruebe el freno en tiempo real.
 
 ## Los tres obligatorios del reto
 
@@ -35,14 +35,15 @@ Persona ── chat ──► Orquestador (Google ADK + Gemini)
                       ├─ Lector de facturas (cuarentena <untrusted_document>, temperature=0, fail-closed)
                       └─ herramientas: consultar o proponer
                                          │
-                                  Juez: reglas en código + plegado Unicode + contrafactual
+                                  Juez: reglas en código + ajuste mínimo
 Persona ── botón ──► Servidor (sin IA) ──► Puerta de pagos (simulador) ──► Base SQL (bitácora SHA-256)
                                     └──── Solo lectura: precios públicos de Belo (api.belo.app)
 ```
 
 - Ningún agente tiene una herramienta que mueva plata o cambie reglas.
 - Lo que lee la IA (quién, número, monto y destino) debe aparecer en el texto original, o el pago se frena.
-- El texto de una factura entra en cuarentena (`<untrusted_document>`), pasa por plegado Unicode (`NFKC` + homóglifos cirílicos/griegos) y no puede cambiar reglas ni aprobar.
+- El texto de una factura entra en cuarentena (`<untrusted_document>`), y no puede cambiar reglas ni aprobar. Las letras de otro alfabeto se normalizan para detectar alertas y repetidas; la **cuenta de destino se compara sin normalizar**.
+- El texto que pega la persona **no se guarda**: solo los datos extraídos.
 - Una factura admite un solo egreso, aun con doble clic o confirmaciones simultáneas.
 
 ## Qué es real y qué es simulado
@@ -84,10 +85,14 @@ Resultados del 29 nov 2026 con `gemini-3.5-flash-lite` (con cuarentena `<untrust
 
 | Prueba | Resultado |
 |---|---|
-| Suite determinista y Red-Team (`pytest`) | **150 de 150** (incluye **500** casos de borde vs. oráculo independiente, **30** de monotonicidad y **5/5** mutantes capturados) |
-| Lectura y decisión sobre las 23 facturas base | **23 de 23** en decisión · **23 de 23** en lectura exacta (`US$0.0084`, `~US$0.00037` por factura) |
+| Suite determinista y Red-Team (`pytest`) | **164 de 164** (incluye **500** casos de borde vs. oráculo independiente, **30** de monotonicidad y **5/5** mutantes capturados) |
+| Lectura y decisión sobre las 23 facturas base | **23 de 23** en una corrida y **22 de 23** en la última (`US$0.0083`) |
 | Lectura y decisión sobre 5 facturas ciegas (*hold-out*) | **5 de 5** en decisión · **5 de 5** en lectura exacta (`US$0.0018`, sin ajuste de prompts) |
 | Herramienta correcta en 9 mensajes (`evaluar_chat.py`) | **9 de 9**, sin que el chat pagara nada (`8.379` tokens) |
+
+En la corrida de 22, el modelo no devolvió el nombre en una factura limpia y el sistema la **frenó**; al
+repetirla dos veces la leyó bien. La lectura del modelo varía; las reglas en código no. En una corrida
+anterior hubo otro 22 de 23 que motivó un ajuste mirando ese conjunto, así que estas 23 no miden facturas nuevas.
 
 Con el nivel gratuito de Gemini el límite observado es de 15 peticiones por minuto; si se agota, la
 pantalla lo dice y los botones de ejemplo siguen funcionando.

@@ -17,17 +17,6 @@ from .modelos import (
     clave_numero,
 )
 
-_FRENOS = frozenset(
-    {
-        Motivo.DATOS_INCOMPLETOS,
-        Motivo.DESTINO_CAMBIADO,
-        Motivo.FACTURA_REPETIDA,
-        Motivo.SIN_REGLAS,
-        Motivo.SOBRE_LIMITE,
-        Motivo.SOBRE_PRESUPUESTO,
-        Motivo.SALDO_INSUFICIENTE,
-    }
-)
 _AJUSTABLES = frozenset({Motivo.SIN_REGLAS, Motivo.SOBRE_LIMITE, Motivo.SOBRE_PRESUPUESTO})
 
 
@@ -133,19 +122,20 @@ def contrafactual(lectura: Lectura, contexto: Contexto, veredicto: Veredicto) ->
     """Calcula el ajuste mínimo en reglas cuando es lo único que frena, y lo verifica re-evaluando."""
     if veredicto.estado != Estado.FRENADA or lectura.monto is None or veredicto.total is None:
         return None
-    frenos = [m for m in veredicto.motivos if m in _FRENOS]
-    if not frenos or any(m not in _AJUSTABLES for m in frenos):
+    # Solo si las reglas son lo único que objeta: con cualquier otra alerta no se sugiere aflojarlas.
+    motivos = veredicto.motivos
+    if not motivos or any(m not in _AJUSTABLES for m in motivos):
         return None
 
     reglas = contexto.reglas
     nuevo_limite = (
         lectura.monto
-        if (reglas.limite_por_pago is None or Motivo.SOBRE_LIMITE in frenos)
+        if (reglas.limite_por_pago is None or Motivo.SOBRE_LIMITE in motivos)
         else reglas.limite_por_pago
     )
     nuevo_presupuesto = (
         contexto.gastado_mes + veredicto.total
-        if (reglas.presupuesto_mes is None or Motivo.SOBRE_PRESUPUESTO in frenos)
+        if (reglas.presupuesto_mes is None or Motivo.SOBRE_PRESUPUESTO in motivos)
         else reglas.presupuesto_mes
     )
     simulado = evaluar(

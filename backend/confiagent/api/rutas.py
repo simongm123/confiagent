@@ -122,7 +122,7 @@ def preparar_ejemplo(caso_id: str, demo_id: DemoId, sesion: Db, perfil: Perfil):
     if caso is None:
         raise HTTPException(404, "No existe ese ejemplo.")
     lectura = validar_contra_texto(datos_demo.a_lectura(caso["extraccion_esperada"]), caso["texto"])
-    return {**proponer.proponer_pago(sesion, demo_id, lectura, caso["texto"]), "ejemplo": True}
+    return {**proponer.proponer_pago(sesion, demo_id, lectura), "ejemplo": True}
 
 
 @router.post("/ingresos/proponer")
