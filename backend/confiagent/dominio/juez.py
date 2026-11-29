@@ -2,6 +2,7 @@
 
 from dataclasses import replace
 
+from .correo import dominio, es_el_mismo, imita_a
 from .dinero import a_texto, formato
 from .modelos import (
     COMISIONES,
@@ -81,6 +82,17 @@ def evaluar(lectura: Lectura, contexto: Contexto) -> Veredicto:
     if lectura.sospechas:
         dudas.append(Motivo.TEXTO_SOSPECHOSO)
 
+    if lectura.remitente:
+        origen = dominio(lectura.remitente)
+        propio = contexto.dominios.get(clave)
+        if not (propio and es_el_mismo(origen, propio)):
+            if imita_a(origen, contexto.dominios.values()):
+                frenos.append(Motivo.DOMINIO_PARECIDO)
+            elif propio:
+                dudas.append(Motivo.REMITENTE_DISTINTO)
+        if lectura.responder_a and not es_el_mismo(dominio(lectura.responder_a), origen):
+            dudas.append(Motivo.RESPONDER_DISTINTO)
+
     estado = Estado.FRENADA if frenos else Estado.POR_VERIFICAR if dudas else Estado.LISTA
     return Veredicto(estado, tuple(frenos + dudas), comision, total)
 
@@ -114,6 +126,23 @@ def explicar(motivo: Motivo, lectura: Lectura, contexto: Contexto, veredicto: Ve
         case Motivo.MONTO_REPETIDO_RECIENTE:
             dias = reglas.dias_monto_repetido
             return f"Le pagaste este mismo monto hace {dias} días o menos. Confirma que no es la misma factura."
+        case Motivo.DOMINIO_PARECIDO:
+            origen = dominio(lectura.remitente)
+            return (
+                f"El correo viene de {origen}, que se parece a {imita_a(origen, contexto.dominios.values())} "
+                "pero no es el mismo. Así se suplanta a un proveedor. No respondas a ese correo."
+            )
+        case Motivo.REMITENTE_DISTINTO:
+            registrado = contexto.dominios[clave_nombre(nombre)]
+            return (
+                f"El correo viene de {dominio(lectura.remitente)} y de {nombre} tienes registrado "
+                f"{registrado}. Verifica antes de pagar."
+            )
+        case Motivo.RESPONDER_DISTINTO:
+            return (
+                f"Si respondes, tu mensaje iría a {dominio(lectura.responder_a)}, distinto de quien envía "
+                f"({dominio(lectura.remitente)}). Verifica antes de pagar."
+            )
         case Motivo.TEXTO_SOSPECHOSO:
             return "El mensaje mete prisa, anuncia otra cuenta o da órdenes al agente. Verifica antes de pagar."
 

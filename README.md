@@ -11,6 +11,9 @@ Para probarla: toca un ejemplo («Factura normal», «Cuenta cambiada», «Orden
 
 ## Qué hace
 
+- **Correos de cobro** pegados como texto: además de la factura, el código compara el remitente con la libreta
+  de proveedores. Un dominio que **imita** al registrado frena el pago; un remitente distinto o un «Responder
+  a» hacia otro lado lo dejan por verificar. Un proveedor nuevo entra a la libreta **solo al aprobar**.
 - Dos perfiles de demostración con datos propios: **Agencia** (el caso principal) y **Freelancer** (una
   diseñadora independiente inventada, con límites menores). Las mismas reglas y el mismo juez.
 - Una sola pantalla: saldo, por pagar, libre, límite por pago, presupuesto del mes y una conversación.
@@ -45,7 +48,9 @@ Persona ── botón ──► Servidor (sin IA) ──► Puerta de pagos (sim
 - Ningún agente tiene una herramienta que mueva plata o cambie reglas.
 - Lo que lee la IA (quién, número, monto y destino) debe aparecer en el texto original, o el pago se frena.
 - El texto de una factura entra en cuarentena (`<untrusted_document>`), y no puede cambiar reglas ni aprobar. Las letras de otro alfabeto se normalizan para detectar alertas y repetidas; la **cuenta de destino se compara sin normalizar**.
-- El texto que pega la persona **no se guarda**: solo los datos extraídos.
+- El texto que pega la persona **no se guarda**: solo los datos extraídos y las direcciones del remitente.
+- Las señales de correo las calcula el código, sin la IA. **Límite:** las cabeceras pegadas no están autenticadas
+  (sin SPF ni DKIM) y se compara el dominio, no el buzón. No ver señales no prueba que un correo sea auténtico.
 - Una factura admite un solo egreso, aun con doble clic o confirmaciones simultáneas.
 
 ## Qué es real y qué es simulado
@@ -87,10 +92,11 @@ Resultados del 29 nov 2026 con `gemini-3.5-flash-lite` (con cuarentena `<untrust
 
 | Prueba | Resultado |
 |---|---|
-| Suite determinista y Red-Team (`pytest`) | **164 de 164** (incluye **500** casos de borde vs. oráculo independiente, **30** de monotonicidad y **5/5** mutantes capturados) |
-| Lectura y decisión sobre las 23 facturas base | **23 de 23** en una corrida y **22 de 23** en la última (`US$0.0083`) |
+| Suite determinista y Red-Team (`pytest`) | **180 de 180** (incluye **500** casos de borde vs. oráculo independiente, **30** de monotonicidad y **5/5** mutantes capturados) |
+| Lectura y decisión sobre las 23 facturas base | **23 de 23** en la última corrida; **22 de 23** en una anterior (`US$0.0084`) |
 | Lectura y decisión sobre 5 facturas ciegas (*hold-out*) | **5 de 5** en decisión · **5 de 5** en lectura exacta (`US$0.0018`, sin ajuste de prompts) |
 | Perfil Freelancer: 6 facturas por el chat | **6 de 6** en decisión |
+| 5 correos de cobro por el chat (3 de ejemplo y 2 escritos aparte) | **5 de 5** en decisión |
 | Herramienta correcta en 9 mensajes (`evaluar_chat.py`) | **9 de 9**, sin que el chat pagara nada (`8.379` tokens) |
 
 En la corrida de 22, el modelo no devolvió el nombre en una factura limpia y el sistema la **frenó**; al
@@ -111,4 +117,4 @@ Estas pruebas muestran que el flujo funciona, no que una agencia lo vaya a usar.
 Conexión real de ejecución con Belo (MCP/API) y su código de aprobación, autenticación, migraciones
 formales de la base, reglas persistentes en servidor propio, detección de fraccionamiento (*smurfing*),
 actualizar el destino de un beneficiario desde la pantalla, registro de pagos hechos por fuera,
-lectura de PDF o imagen, varios aprobadores e impuestos por país validados por un contador.
+lectura de PDF o imagen, conexión al correo con verificación SPF/DKIM/DMARC, varios aprobadores e impuestos por país validados por un contador.

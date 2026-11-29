@@ -35,6 +35,11 @@ def casos(perfil: str = AGENCIA) -> list[dict]:
     return _leer("casos", perfil)
 
 
+def correos(perfil: str = AGENCIA) -> list[dict]:
+    """Correos de cobro inventados. Por ahora solo los tiene el perfil de agencia."""
+    return _leer("correos", perfil) if (PERFILES[perfil] / "correos.json").exists() else []
+
+
 def holdout() -> list[dict]:
     return _leer("holdout")
 
@@ -44,7 +49,8 @@ def recorrido() -> list[dict]:
 
 
 def caso(identificador: str, perfil: str = AGENCIA) -> dict | None:
-    return next((item for item in casos(perfil) if item["id"] == identificador), None)
+    todos = [*casos(perfil), *correos(perfil)]
+    return next((item for item in todos if item["id"] == identificador), None)
 
 
 def hoy() -> date:

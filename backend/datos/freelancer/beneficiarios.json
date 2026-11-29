@@ -6,7 +6,8 @@
     "destino": {
       "tipo": "belotag",
       "valor": "demo-mateo-ficticio"
-    }
+    },
+    "dominio_correo": "mateocruz.example"
   },
   {
     "id": "F02",
@@ -15,7 +16,8 @@
     "destino": {
       "tipo": "red_1",
       "valor": "DEMO-R1-HOSTING-0001"
-    }
+    },
+    "dominio_correo": "nubedemo.example"
   },
   {
     "id": "F03",
@@ -24,6 +26,7 @@
     "destino": {
       "tipo": "belotag",
       "valor": "demo-cowork-ficticio"
-    }
+    },
+    "dominio_correo": "lasetenta.example"
   }
 ]

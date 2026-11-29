@@ -30,6 +30,7 @@ def sembrar(sesion: Session, demo_id: str, perfil: str = datos_demo.AGENCIA) -> 
                 nombre=item["nombre"],
                 destino_tipo=item["destino"]["tipo"],
                 destino_valor=item["destino"]["valor"],
+                dominio_correo=item.get("dominio_correo", ""),
             )
         )
     for item in datos_demo.historial(perfil):

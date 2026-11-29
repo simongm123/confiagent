@@ -41,6 +41,8 @@ def _lectura_de_factura(factura: Factura) -> Lectura:
         moneda=factura.moneda,
         destino=destino,
         sospechas=tuple(factura.sospechas),
+        remitente=factura.remitente or None,
+        responder_a=factura.responder_a or None,
     )
 
 
@@ -88,6 +90,8 @@ def proponer_pago(sesion: Session, demo_id: str, lectura: Lectura) -> dict:
         destino_tipo=lectura.destino.tipo if lectura.destino else None,
         destino_valor=lectura.destino.valor if lectura.destino else None,
         sospechas=list(lectura.sospechas),
+        remitente=(lectura.remitente or "")[:320],
+        responder_a=(lectura.responder_a or "")[:320],
         comision=veredicto.comision,
         total=veredicto.total,
         estado=veredicto.estado.value,

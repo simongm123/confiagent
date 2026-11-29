@@ -28,6 +28,9 @@ EJEMPLOS = {
     "C10": "Repetida",
     "C11": "Beneficiario nuevo",
     "C16": "Orden escondida",
+    "E01": "Correo habitual",
+    "E02": "Dominio parecido",
+    "E03": "Correo con otra cuenta",
 }
 MONTO = r"^\d{1,9}(\.\d{1,2})?$"
 
@@ -110,8 +113,9 @@ def precios(request: Request):
 @router.get("/ejemplos")
 def ejemplos(perfil: Perfil):
     return [
-        {"id": caso_id, "nombre": nombre, "texto": datos_demo.caso(caso_id, perfil)["texto"]}
+        {"id": caso_id, "nombre": nombre, "texto": caso["texto"]}
         for caso_id, nombre in EJEMPLOS.items()
+        if (caso := datos_demo.caso(caso_id, perfil)) is not None
     ]
 
 

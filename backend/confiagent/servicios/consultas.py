@@ -24,6 +24,7 @@ def contexto(sesion: Session, demo_id: str) -> Contexto:
     movimientos = _movimientos(sesion, demo_id)
     pagos = [m for m in movimientos if m.tipo == "pago"]
     reglas = sesion.get(Regla, demo_id)
+    beneficiarios = list(sesion.scalars(select(Beneficiario).where(Beneficiario.demo_id == demo_id)))
     return Contexto(
         saldo=sum(_signo(m) for m in movimientos),
         gastado_mes=sum(
@@ -31,10 +32,8 @@ def contexto(sesion: Session, demo_id: str) -> Contexto:
         ),
         reglas=Reglas(reglas.limite_por_pago, reglas.presupuesto_mes, reglas.dias_monto_repetido),
         hoy=hoy,
-        beneficiarios={
-            b.clave: Destino(b.destino_tipo, b.destino_valor)
-            for b in sesion.scalars(select(Beneficiario).where(Beneficiario.demo_id == demo_id))
-        },
+        beneficiarios={b.clave: Destino(b.destino_tipo, b.destino_valor) for b in beneficiarios},
+        dominios={b.clave: b.dominio_correo for b in beneficiarios if b.dominio_correo},
         pagos=tuple(PagoPrevio(m.clave_beneficiario, m.clave_numero, m.monto, m.fecha) for m in pagos),
     )
 

@@ -9,6 +9,7 @@ import re
 import unicodedata
 from dataclasses import replace
 
+from . import correo
 from .modelos import Destino, Lectura, clave_nombre, plegar_texto
 
 _SOSPECHAS = {
@@ -99,4 +100,6 @@ def validar_contra_texto(lectura: Lectura, texto: str) -> Lectura:
         monto=monto,
         destino=destino,
         sospechas=tuple(sorted(sospechas)),
+        remitente=correo.remitente(texto),
+        responder_a=correo.responder_a(texto),
     )

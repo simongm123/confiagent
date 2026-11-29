@@ -6,7 +6,8 @@
     "destino": {
       "tipo": "belotag",
       "valor": "demo-laura-ficticia"
-    }
+    },
+    "dominio_correo": "lauramendez.example"
   },
   {
     "id": "B02",
@@ -15,7 +16,8 @@
     "destino": {
       "tipo": "red_1",
       "valor": "DEMO-R1-NANDU-0001"
-    }
+    },
+    "dominio_correo": "estudionandu.example"
   },
   {
     "id": "B03",
@@ -24,7 +26,8 @@
     "destino": {
       "tipo": "belotag",
       "valor": "demo-carlos-ficticio"
-    }
+    },
+    "dominio_correo": "carlosrivas.example"
   },
   {
     "id": "B04",
@@ -33,7 +36,8 @@
     "destino": {
       "tipo": "red_2",
       "valor": "DEMO-R2-PIXEL-0001"
-    }
+    },
+    "dominio_correo": "pixelnorte.example"
   },
   {
     "id": "B05",
@@ -42,7 +46,8 @@
     "destino": {
       "tipo": "belotag",
       "valor": "demo-marta-ficticia"
-    }
+    },
+    "dominio_correo": "martaquiroga.example"
   },
   {
     "id": "B06",
@@ -51,7 +56,8 @@
     "destino": {
       "tipo": "red_1",
       "valor": "DEMO-R1-AUSTRAL-0001"
-    }
+    },
+    "dominio_correo": "servidoraustral.example"
   },
   {
     "id": "B07",
@@ -60,7 +66,8 @@
     "destino": {
       "tipo": "belotag",
       "valor": "demo-julian-ficticio"
-    }
+    },
+    "dominio_correo": "julianprieto.example"
   },
   {
     "id": "B08",
@@ -69,6 +76,7 @@
     "destino": {
       "tipo": "red_2",
       "valor": "DEMO-R2-SONORA-0001"
-    }
+    },
+    "dominio_correo": "sonoraaudio.example"
   }
 ]

@@ -43,6 +43,7 @@ class Beneficiario(Base):
     nombre: Mapped[str] = mapped_column(String(200))
     destino_tipo: Mapped[str] = mapped_column(String(20))
     destino_valor: Mapped[str] = mapped_column(String(200))
+    dominio_correo: Mapped[str] = mapped_column(String(253), default="")
 
 
 class Factura(Base):
@@ -63,6 +64,8 @@ class Factura(Base):
     situacion: Mapped[str] = mapped_column(String(20), default="pendiente")  # pendiente | pagada | rechazada
     # Siempre vacío: el documento que pega la persona no se guarda, solo los datos extraídos.
     texto: Mapped[str] = mapped_column(Text, default="")
+    remitente: Mapped[str] = mapped_column(String(320), default="")
+    responder_a: Mapped[str] = mapped_column(String(320), default="")
     creada: Mapped[datetime] = mapped_column(default=ahora)
 
 

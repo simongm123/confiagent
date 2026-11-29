@@ -5,15 +5,23 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from .modelos import Base
 
+# Columnas añadidas después de la primera versión: se crean en bases que ya existían.
+_COLUMNAS_NUEVAS = {
+    "eventos": {"hash_previo": 64, "hash_actual": 64},
+    "beneficiarios": {"dominio_correo": 253},
+    "facturas": {"remitente": 320, "responder_a": 320},
+}
 
-def _asegurar_columnas_eventos(motor) -> None:
-    columnas = {col["name"] for col in inspect(motor).get_columns("eventos")}
-    faltantes = [c for c in ("hash_previo", "hash_actual") if c not in columnas]
-    if not faltantes:
-        return
-    with motor.begin() as conexion:
-        for col in faltantes:
-            conexion.execute(text(f"ALTER TABLE eventos ADD COLUMN {col} VARCHAR(64) NOT NULL DEFAULT ''"))
+
+def _asegurar_columnas(motor) -> None:
+    for tabla, columnas in _COLUMNAS_NUEVAS.items():
+        presentes = {col["name"] for col in inspect(motor).get_columns(tabla)}
+        with motor.begin() as conexion:
+            for nombre, largo in columnas.items():
+                if nombre not in presentes:
+                    conexion.execute(
+                        text(f"ALTER TABLE {tabla} ADD COLUMN {nombre} VARCHAR({largo}) NOT NULL DEFAULT ''")
+                    )
 
 
 def crear_fabrica(url: str) -> sessionmaker[Session]:
@@ -27,7 +35,7 @@ def crear_fabrica(url: str) -> sessionmaker[Session]:
         event.listen(motor, "connect", lambda conexion, _: conexion.execute("PRAGMA foreign_keys=ON"))
 
     Base.metadata.create_all(motor)
-    _asegurar_columnas_eventos(motor)
+    _asegurar_columnas(motor)
 
     if not es_sqlite:
         # Seguridad por filas sin políticas: la Data API de Supabase no puede leer nada.

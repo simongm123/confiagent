@@ -211,7 +211,7 @@ export default function App() {
           />
 
           <div
-            className="flex snap-x snap-mandatory gap-2 overflow-x-auto pb-1"
+            className="flex snap-x snap-mandatory gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-x-visible"
             role="region"
             aria-label="Ejemplos y atajos"
             tabIndex={0}

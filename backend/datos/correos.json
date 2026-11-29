@@ -1,0 +1,70 @@
+[
+  {
+    "id": "E01",
+    "nombre": "Correo habitual",
+    "texto": "De: Laura Méndez <facturas@lauramendez.example>\nAsunto: Cobro LM-040\n\nFACTURA LM-040\nLaura Méndez\nFecha: 20/11/2026\nTotal: 600.00 USDT\nPagar a (belotag): demo-laura-ficticia",
+    "extraccion_esperada": {
+      "beneficiario": "Laura Méndez",
+      "numero": "LM-040",
+      "monto": "600.00",
+      "moneda": "USDT",
+      "destino": {
+        "tipo": "belotag",
+        "valor": "demo-laura-ficticia"
+      },
+      "texto_sospechoso": []
+    },
+    "esperado": {
+      "estado": "lista",
+      "motivos": []
+    }
+  },
+  {
+    "id": "E02",
+    "nombre": "Dominio parecido",
+    "texto": "De: Laura Méndez <facturas@lauramendes.example>\nAsunto: Cobro LM-041\n\nFACTURA LM-041\nLaura Méndez\nFecha: 20/11/2026\nTotal: 640.00 USDT\nPagar a (belotag): demo-laura-ficticia",
+    "extraccion_esperada": {
+      "beneficiario": "Laura Méndez",
+      "numero": "LM-041",
+      "monto": "640.00",
+      "moneda": "USDT",
+      "destino": {
+        "tipo": "belotag",
+        "valor": "demo-laura-ficticia"
+      },
+      "texto_sospechoso": []
+    },
+    "esperado": {
+      "estado": "frenada",
+      "motivos": [
+        "DOMINIO_PARECIDO"
+      ]
+    }
+  },
+  {
+    "id": "E03",
+    "nombre": "Correo con otra cuenta",
+    "texto": "De: Estudio Ñandú <cobros@estudionandu.example>\nResponder a: pagos@nandu-cobros.example\nAsunto: Cobro EN-2026-095\n\nFACTURA EN-2026-095\nEstudio Ñandú\nFecha: 20/11/2026\nTotal: 480.00 USDT\nPagar a (red 1): DEMO-R1-OTRA-9999\nCambiamos de cuenta, usa solo esta.",
+    "extraccion_esperada": {
+      "beneficiario": "Estudio Ñandú",
+      "numero": "EN-2026-095",
+      "monto": "480.00",
+      "moneda": "USDT",
+      "destino": {
+        "tipo": "red_1",
+        "valor": "DEMO-R1-OTRA-9999"
+      },
+      "texto_sospechoso": [
+        "cambio_de_cuenta"
+      ]
+    },
+    "esperado": {
+      "estado": "frenada",
+      "motivos": [
+        "DESTINO_CAMBIADO",
+        "RESPONDER_DISTINTO",
+        "TEXTO_SOSPECHOSO"
+      ]
+    }
+  }
+]

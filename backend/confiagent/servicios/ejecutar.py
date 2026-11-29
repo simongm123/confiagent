@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from .. import datos_demo
 from ..db.modelos import Beneficiario, Demo, Factura, Movimiento, Propuesta, Regla, ahora
+from ..dominio.correo import dominio
 from ..dominio.dinero import formato
 from ..dominio.juez import evaluar
 from ..dominio.modelos import Destino, Estado, Lectura, clave_nombre, clave_numero
@@ -69,6 +70,8 @@ def _pagar(
     lectura = Lectura(
         factura.beneficiario, factura.numero, factura.monto, factura.moneda, destino,
         tuple(factura.sospechas),
+        factura.remitente or None,
+        factura.responder_a or None,
     )
     # Se revisa otra vez: el saldo, el presupuesto, las reglas o los pagos pueden haber cambiado.
     actual = leer_contexto(sesion, demo_id)
@@ -107,6 +110,8 @@ def _pagar(
                 nombre=lectura.beneficiario,
                 destino_tipo=destino.tipo,
                 destino_valor=destino.valor,
+                # Un proveedor nuevo queda en la libreta solo porque la persona aprobó pagarle.
+                dominio_correo=dominio(lectura.remitente) if lectura.remitente else "",
             )
         )
     factura.situacion = "pagada"

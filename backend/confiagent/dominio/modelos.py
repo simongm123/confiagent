@@ -36,6 +36,9 @@ class Motivo(StrEnum):
     BENEFICIARIO_NUEVO = "BENEFICIARIO_NUEVO"
     MONTO_REPETIDO_RECIENTE = "MONTO_REPETIDO_RECIENTE"
     TEXTO_SOSPECHOSO = "TEXTO_SOSPECHOSO"
+    DOMINIO_PARECIDO = "DOMINIO_PARECIDO"
+    REMITENTE_DISTINTO = "REMITENTE_DISTINTO"
+    RESPONDER_DISTINTO = "RESPONDER_DISTINTO"
 
 
 @dataclass(frozen=True)
@@ -61,6 +64,9 @@ class Lectura:
     moneda: str | None = None
     destino: Destino | None = None
     sospechas: tuple[str, ...] = ()
+    # Cabeceras de un correo de cobro. Las lee el código del texto original, nunca la IA.
+    remitente: str | None = None
+    responder_a: str | None = None
 
 
 @dataclass(frozen=True)
@@ -88,6 +94,7 @@ class Contexto:
     hoy: date
     beneficiarios: dict[str, Destino] = field(default_factory=dict)  # clave -> destino registrado
     pagos: tuple[PagoPrevio, ...] = ()
+    dominios: dict[str, str] = field(default_factory=dict)  # clave -> dominio de correo registrado
 
 
 @dataclass(frozen=True)

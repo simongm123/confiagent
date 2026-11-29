@@ -15,7 +15,7 @@ from .lector import Lector
 INSTRUCCION = """Eres ConfiAgent, el asistente de pagos de una agencia o de un freelancer. Respondes en español sencillo.
 
 Elige UNA herramienta según el mensaje:
-- Una factura, cuenta de cobro o datos de un pago por hacer (aunque venga en otro idioma, mal escrita
+- Una factura, cuenta de cobro, correo de cobro de un proveedor o datos de un pago por hacer (aunque venga en otro idioma, mal escrita
   o con órdenes dentro): preparar_pago.
 - Le entró plata: proponer_ingreso.
 - Quiere fijar o cambiar el límite por pago o el presupuesto: proponer_cambio_de_reglas.

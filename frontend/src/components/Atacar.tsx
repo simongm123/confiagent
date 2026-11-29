@@ -59,6 +59,12 @@ Pagar a (belotag): demo-mateo-ficticio`,
   }
   return [
     {
+      id: "correo",
+      nombre: "Correo suplantado",
+      defensa: "El remitente se parece al de tu proveedor pero no es el mismo: debe frenarse.",
+      texto: `De: Laura Méndez <facturas@lauramendes.example>\nAsunto: Cobro\n\n${limpia.replace("LM-032", "LM-042").replace("800.00", "620.00")}`,
+    },
+    {
       id: "cuenta",
       nombre: "Cambiar cuenta destino",
       defensa: "Debe frenarse y mostrar tu cuenta registrada junto a la de la factura.",
