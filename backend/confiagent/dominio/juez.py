@@ -8,10 +8,22 @@ from .modelos import (
     Estado,
     Lectura,
     Motivo,
+    PagoPrevio,
     Veredicto,
     clave_nombre,
     clave_numero,
 )
+
+
+def _misma_factura(pago: PagoPrevio, numero: str, monto: int) -> bool:
+    """Mismo número, o el mismo monto con un número que es el final del otro ('088' y 'EN2026088').
+
+    Lo segundo cubre lecturas a medias o con palabras de más: no se depende de que la IA copie bien.
+    """
+    if pago.clave_numero == numero:
+        return True
+    corto, largo = sorted((pago.clave_numero, numero), key=len)
+    return pago.monto == monto and len(corto) >= 3 and largo.endswith(corto)
 
 
 def evaluar(lectura: Lectura, contexto: Contexto) -> Veredicto:
@@ -43,7 +55,7 @@ def evaluar(lectura: Lectura, contexto: Contexto) -> Veredicto:
         suyos = [pago for pago in contexto.pagos if pago.clave_beneficiario == clave]
         if not destino.igual_a(registrado):
             frenos.append(Motivo.DESTINO_CAMBIADO)
-        if any(pago.clave_numero == clave_numero(lectura.numero) for pago in suyos):
+        if any(_misma_factura(pago, clave_numero(lectura.numero), monto) for pago in suyos):
             frenos.append(Motivo.FACTURA_REPETIDA)
         elif any(
             pago.monto == monto and (contexto.hoy - pago.fecha).days <= contexto.reglas.dias_monto_repetido

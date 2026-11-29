@@ -15,6 +15,10 @@ from .dependencias import Db, DemoId
 router = APIRouter(prefix="/api")
 log = logging.getLogger("confiagent")
 SIN_IA = "El asistente no está disponible ahora. Prueba con los botones de ejemplo."
+MUCHAS_PETICIONES = (
+    "El asistente llegó al límite de peticiones por minuto. Espera un minuto "
+    "o usa los botones de ejemplo."
+)
 
 # Facturas de ejemplo que se ofrecen como botones.
 EJEMPLOS = {
@@ -75,6 +79,8 @@ async def chat(datos: Mensaje, demo_id: DemoId, request: Request):
     except Exception as error:
         # El tipo de error basta para depurar; el mensaje del usuario no va a los registros.
         log.error("Fallo del asistente: %s", type(error).__name__)
+        if "RESOURCE_EXHAUSTED" in str(error):
+            raise HTTPException(429, MUCHAS_PETICIONES) from error
         raise HTTPException(503, SIN_IA) from error
 
 

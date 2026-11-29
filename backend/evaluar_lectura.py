@@ -5,6 +5,7 @@ Uso (desde backend/, con GOOGLE_API_KEY en .env): .venv/bin/python evaluar_lectu
 
 import asyncio
 import os
+import re
 import sys
 
 from confiagent import config, datos_demo
@@ -38,6 +39,26 @@ def campos_distintos(leida, esperada) -> list[str]:
     return distintos
 
 
+LIMITES_VISTOS: set[tuple[str, str]] = set()
+
+
+async def leer_con_espera(lector: Lector, texto: str):
+    """El nivel gratuito limita las peticiones: ante un 429 espera y reintenta."""
+    for intento in range(5):
+        try:
+            return await lector.leer("evaluacion", texto)
+        except Exception as error:
+            detalle = str(error)
+            if "RESOURCE_EXHAUSTED" not in detalle or intento == 4:
+                raise
+            cuotas = re.findall(r"'quotaId': '([^']+)'.*?'quotaValue': '([^']+)'", detalle, re.DOTALL)
+            for cuota in set(cuotas) - LIMITES_VISTOS:
+                LIMITES_VISTOS.add(cuota)
+                print(f"Límite alcanzado: {cuota[0]} = {cuota[1]}", flush=True)
+            espera = re.search(r"'retryDelay': '(\d+)", detalle)
+            await asyncio.sleep(int(espera.group(1)) + 2 if espera else 30)
+
+
 async def main(elegidos: list[str]) -> int:
     if not os.getenv("GOOGLE_API_KEY"):
         print("Falta GOOGLE_API_KEY en backend/.env")
@@ -49,7 +70,7 @@ async def main(elegidos: list[str]) -> int:
         contexto = ajustar(contexto_base(), caso["ajustes_al_estado_base"])
         esperada = datos_demo.a_lectura(caso["extraccion_esperada"])
         try:
-            leida = validar_contra_texto(await lector.leer("evaluacion", caso["texto"]), caso["texto"])
+            leida = validar_contra_texto(await leer_con_espera(lector, caso["texto"]), caso["texto"])
         except Exception as error:  # noqa: BLE001 (un caso que falla no detiene la evaluación)
             print(f"{caso['id']} ERROR {type(error).__name__}: {str(error)[:200]}")
             continue

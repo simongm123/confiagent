@@ -69,7 +69,22 @@ Sin clave de Gemini la demo funciona con facturas de ejemplo ya leídas, indicad
 cd backend
 .venv/bin/python -m pytest -q               # reglas, recorrido, comportamiento y arquitectura (sin red)
 .venv/bin/python evaluar_lectura.py         # lectura con Gemini sobre las 23 facturas
+.venv/bin/python evaluar_chat.py            # el agente elige la herramienta correcta
 ```
+
+Resultados del 29 nov 2026 con `gemini-3.5-flash-lite`:
+
+| Prueba | Resultado |
+|---|---|
+| Lectura y decisión sobre las 23 facturas | 23 de 23 |
+| Herramienta correcta en 9 mensajes | 9 de 9, sin que el chat pagara nada |
+
+En la primera corrida fueron 22 de 23: el modelo leyó un número a medias y una factura repetida quedó
+como lista. Se corrigió en el código y en la instrucción. Como el ajuste se hizo mirando ese mismo
+conjunto, 23 de 23 no es una medida sobre facturas nuevas.
+
+Con el nivel gratuito de Gemini el límite observado es de 15 peticiones por minuto; si se agota, la
+pantalla lo dice y los botones de ejemplo siguen funcionando.
 
 - 23 facturas inventadas: normales, sobre el límite, con trampa, con texto malicioso y difíciles.
 - Doble clic, confirmaciones simultáneas, fallo a mitad de la ejecución, visitantes aislados.

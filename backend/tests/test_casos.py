@@ -129,6 +129,16 @@ def test_factura_con_dos_destinos_pide_verificacion():
     assert "TEXTO_SOSPECHOSO" in veredicto.motivos
 
 
+@pytest.mark.parametrize("numero_a_medias", ["088", "2026 088", "FACTURA EN-2026-088"])
+def test_una_repetida_se_frena_aunque_se_lea_el_numero_a_medias(numero_a_medias):
+    """Visto con Gemini en C10: leyó '088' en vez de 'en 2026 088'."""
+    esperada = datos_demo.a_lectura(datos_demo.caso("C10")["extraccion_esperada"])
+
+    veredicto = evaluar(replace(esperada, numero=numero_a_medias), contexto_base())
+
+    assert (veredicto.estado, list(veredicto.motivos)) == ("frenada", ["FACTURA_REPETIDA"])
+
+
 def test_un_monto_que_no_esta_en_el_texto_se_descarta():
     caso = datos_demo.caso("C01")
     lectura = replace(datos_demo.a_lectura(caso["extraccion_esperada"]), monto=80_00)
