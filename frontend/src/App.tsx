@@ -290,8 +290,8 @@ export default function App() {
             }}
           >
             <textarea
-              className="max-h-40 min-h-10 flex-1 resize-none bg-transparent py-2 text-sm outline-none placeholder:text-tenue"
-              rows={Math.min(6, texto.split("\n").length)}
+              className="max-h-56 min-h-10 flex-1 resize-none bg-transparent py-2 text-sm outline-none placeholder:text-tenue"
+              rows={Math.min(10, texto.split("\n").length)}
               maxLength={4000}
               aria-label="Mensaje para ConfiAgent"
               placeholder="Pega una factura o escribe…"
