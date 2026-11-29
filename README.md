@@ -102,7 +102,7 @@ Resultados del 29 nov 2026 con `gemini-3.5-flash-lite` (con cuarentena `<untrust
 
 | Prueba | Resultado |
 |---|---|
-| Suite determinista y Red-Team (`pytest`) | **190 de 190** (incluye **500** casos de borde vs. oráculo independiente, **30** de monotonicidad y **5/5** mutantes capturados) |
+| Suite determinista y Red-Team (`pytest`) | **197 de 197** (incluye **500** casos de borde vs. oráculo independiente, **30** de monotonicidad y **5/5** mutantes capturados) |
 | Lectura y decisión sobre las 23 facturas base | **23 de 23** en la última corrida; **22 de 23** en una anterior (`US$0.0084`) |
 | Lectura y decisión sobre 5 facturas ciegas (*hold-out*) | **5 de 5** en decisión · **5 de 5** en lectura exacta (`US$0.0018`, sin ajuste de prompts) |
 | Perfil Freelancer: 6 facturas por el chat | **6 de 6** en decisión |
