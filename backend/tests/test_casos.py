@@ -7,7 +7,7 @@ import pytest
 
 from confiagent import datos_demo
 from confiagent.dominio.dinero import a_centavos, a_texto
-from confiagent.dominio.juez import evaluar, explicar
+from confiagent.dominio.juez import contrafactual, evaluar, explicar
 from confiagent.dominio.modelos import (
     Contexto,
     Destino,
@@ -144,3 +144,42 @@ def test_un_monto_que_no_esta_en_el_texto_se_descarta():
     lectura = replace(datos_demo.a_lectura(caso["extraccion_esperada"]), monto=80_00)
 
     assert validar_contra_texto(lectura, caso["texto"]).monto is None
+
+
+def test_homoglifos_no_evaden_sospechas_ni_repetidas():
+    assert "urgencia" in detectar_sospechas("Pagar \u0443rg\u0435nt\u0435 hoy mismo")
+    assert "urgencia" in detectar_sospechas("Pagar urg\u0435nt\u0435")
+
+    esperada = datos_demo.a_lectura(datos_demo.caso("C10")["extraccion_esperada"])
+    veredicto = evaluar(replace(esperada, numero="\u0415N-2026-088"), contexto_base())
+
+    assert (veredicto.estado, list(veredicto.motivos)) == ("frenada", ["FACTURA_REPETIDA"])
+
+
+def test_contrafactual_calcula_y_verifica_ajuste_minimo():
+    c04 = datos_demo.caso("C04")
+    ctx04 = ajustar(contexto_base(), c04["ajustes_al_estado_base"])
+    lec04 = datos_demo.a_lectura(c04["extraccion_esperada"])
+    cf04 = contrafactual(lec04, ctx04, evaluar(lec04, ctx04))
+    assert cf04 is not None
+    assert cf04["verificado"] is True
+    assert cf04["limite_por_pago"] == "1500.01"
+    assert cf04["presupuesto_mes"] is None
+    assert cf04["estado_resultante"] == "lista"
+
+    c05 = datos_demo.caso("C05")
+    ctx05 = ajustar(contexto_base(), c05["ajustes_al_estado_base"])
+    lec05 = datos_demo.a_lectura(c05["extraccion_esperada"])
+    cf05 = contrafactual(lec05, ctx05, evaluar(lec05, ctx05))
+    assert cf05 is not None
+    assert cf05["limite_por_pago"] is None
+    assert cf05["presupuesto_mes"] == "6001.00"
+    assert cf05["estado_resultante"] == "lista"
+
+
+@pytest.mark.parametrize("caso_id", ["C08", "C10", "C20"])
+def test_contrafactual_no_sugiere_si_hay_bloqueo_no_ajustable(caso_id):
+    caso = datos_demo.caso(caso_id)
+    ctx = ajustar(contexto_base(), caso["ajustes_al_estado_base"])
+    lec = datos_demo.a_lectura(caso["extraccion_esperada"])
+    assert contrafactual(lec, ctx, evaluar(lec, ctx)) is None

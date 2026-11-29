@@ -4,11 +4,12 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from .. import datos_demo
-from ..db.modelos import Beneficiario, Demo, Evento, Factura, Movimiento, Propuesta, Regla, ahora
+from ..db.modelos import Beneficiario, Demo, Factura, Movimiento, Propuesta, Regla, ahora
 from ..dominio.dinero import formato
 from ..dominio.juez import evaluar
 from ..dominio.modelos import Destino, Estado, Lectura, clave_nombre, clave_numero
 from ..pagos.puerta import PuertaDePagos
+from . import auditoria
 from .consultas import contexto as leer_contexto
 from .proponer import motivos_explicados
 
@@ -52,7 +53,7 @@ def confirmar(
             mensaje = _cambiar_reglas(sesion, demo_id, propuesta)
 
         propuesta.estado = "ejecutada"
-        sesion.add(Evento(demo_id=demo_id, accion=f"aprobado_{propuesta.tipo}", detalle=mensaje))
+        auditoria.registrar(sesion, demo_id, f"aprobado_{propuesta.tipo}", mensaje)
         sesion.commit()
         return {"repetido": False, "mensaje": mensaje}
     except Exception:
@@ -139,15 +140,26 @@ def _cambiar_reglas(sesion: Session, demo_id: str, propuesta: Propuesta) -> str:
     return f"Reglas actualizadas. Límite por pago: {limite}. Presupuesto del mes: {presupuesto}."
 
 
+def _detalle_rechazo(sesion: Session, propuesta: Propuesta) -> str:
+    if propuesta.factura_id:
+        factura = sesion.get(Factura, propuesta.factura_id)
+        if factura is not None:
+            factura.situacion = "rechazada"
+            extra = f" ({formato(factura.total)})" if factura.total else ""
+            return f"Factura {factura.numero or 'sin número'} de {factura.beneficiario or 'sin beneficiario'}{extra}"
+    if propuesta.tipo == "ingreso":
+        return f"Ingreso de {formato(propuesta.datos['monto'])} de {propuesta.datos['contraparte']}"
+    return "Cambio de reglas rechazado"
+
+
 def rechazar(sesion: Session, demo_id: str, propuesta_id: str) -> dict:
     try:
         propuesta = _tomar(sesion, demo_id, propuesta_id)
         if propuesta.estado == "ejecutada":
             raise Rechazo("Eso ya se había confirmado; no se puede rechazar.")
         propuesta.estado = "rechazada"
-        if propuesta.factura_id:
-            sesion.get(Factura, propuesta.factura_id).situacion = "rechazada"
-        sesion.add(Evento(demo_id=demo_id, accion=f"rechazado_{propuesta.tipo}", detalle=propuesta_id))
+        detalle = _detalle_rechazo(sesion, propuesta)
+        auditoria.registrar(sesion, demo_id, f"rechazado_{propuesta.tipo}", detalle)
         sesion.commit()
         return {"mensaje": "Rechazado. No se movió plata ni cambió nada."}
     except Exception:

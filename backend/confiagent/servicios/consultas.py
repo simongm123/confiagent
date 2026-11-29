@@ -4,7 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .. import datos_demo
-from ..db.modelos import Beneficiario, Factura, Movimiento, Regla
+from ..db.modelos import Beneficiario, Factura, Movimiento, Propuesta, Regla, ahora
 from ..dominio.dinero import a_texto
 from ..dominio.modelos import Contexto, Destino, PagoPrevio, Reglas, clave_nombre, clave_numero
 
@@ -40,9 +40,19 @@ def contexto(sesion: Session, demo_id: str) -> Contexto:
 
 
 def por_pagar(sesion: Session, demo_id: str) -> int:
-    """Facturas pendientes que sí se pueden pagar, sin contar dos veces la misma."""
-    consulta = select(Factura).where(
-        Factura.demo_id == demo_id, Factura.situacion == "pendiente", Factura.estado != "frenada"
+    """Facturas con propuesta pendiente vigente que sí se pueden pagar, sin contar dos veces la misma."""
+    consulta = (
+        select(Factura)
+        .join(Propuesta, Propuesta.factura_id == Factura.id)
+        .where(
+            Propuesta.demo_id == demo_id,
+            Propuesta.tipo == "pago",
+            Propuesta.estado == "pendiente",
+            Propuesta.vence > ahora(),
+            Factura.demo_id == demo_id,
+            Factura.situacion == "pendiente",
+            Factura.estado != "frenada",
+        )
     )
     unicas = {
         (clave_nombre(f.beneficiario or ""), clave_numero(f.numero or "")): f.total or 0

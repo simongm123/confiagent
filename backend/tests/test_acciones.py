@@ -6,6 +6,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from confiagent import datos_demo
+from confiagent.db.modelos import Evento
+from confiagent.fuentes.belo_precios import PreciosBelo
 from confiagent.main import crear_app
 
 
@@ -177,3 +179,69 @@ def test_reiniciar_vuelve_al_estado_inicial(cliente):
     confirmar(cliente, preparar(cliente, "C01"))
 
     assert cliente.post("/api/reiniciar").json()["saldo"] == "5200.00"
+
+
+def test_pendientes_se_recuperan_y_desaparecen_al_resolver(cliente):
+    tarjeta = preparar(cliente, "C01")
+    pendientes = cliente.get("/api/pendientes").json()
+    assert len(pendientes) == 1
+    assert pendientes[0]["propuesta_id"] == tarjeta["propuesta_id"]
+    assert pendientes[0]["vence"].endswith("Z")
+
+    assert confirmar(cliente, tarjeta).status_code == 200
+    assert cliente.get("/api/pendientes").json() == []
+
+
+def test_bitacora_registra_decisiones_y_detecta_alteracion(app, cliente):
+    confirmar(cliente, preparar(cliente, "C01"))
+    preparar(cliente, "C08")
+    t11 = preparar(cliente, "C11")
+    cliente.post(f"/api/propuestas/{t11['propuesta_id']}/rechazar")
+
+    bitacora = cliente.get("/api/eventos").json()
+    assert bitacora["integra"] is True
+    assert bitacora["total"] == 4
+    acciones = [e["accion"] for e in bitacora["eventos"]]
+    assert acciones == ["rechazado_pago", "por_verificar", "frenada", "aprobado_pago"]
+    assert "Nube Creativa" in bitacora["eventos"][0]["detalle"]
+    assert "NC-001" in bitacora["eventos"][0]["detalle"]
+
+    # Alterar una fila en BD debe invalidar la cadena SHA-256.
+    with app.state.fabrica() as sesion:
+        evento = sesion.query(Evento).first()
+        evento.detalle = "Detalle alterado"
+        sesion.commit()
+
+    assert cliente.get("/api/eventos").json()["integra"] is False
+
+
+def test_precios_belo_parsea_y_degrada_sin_red(tmp_path):
+    class RespuestaFalsa:
+        def __init__(self, datos):
+            self._datos = datos
+
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return self._datos
+
+    carga = [
+        {"pairCode": "USDT/COLt", "bid": "3441.24", "ask": "3519.535", "spread": "2.224"},
+        {"pairCode": "USDT/ARGt", "bid": "1732.999", "ask": "1750.999", "spread": "1.027"},
+    ]
+    precios_ok = PreciosBelo(cliente=lambda _u, _t: RespuestaFalsa(carga))
+    cliente_ok = TestClient(crear_app(f"sqlite:///{tmp_path / 'p1.db'}", precios=precios_ok))
+    res_ok = cliente_ok.get("/api/precios").json()
+    assert res_ok["disponible"] is True
+    assert res_ok["pares"]["COP"]["bid"] == "3441.24"
+    assert res_ok["pares"]["ARS"]["bid"] == "1733.00"
+
+    def falla(_u, _t):
+        raise RuntimeError("sin red")
+
+    precios_err = PreciosBelo(cliente=falla)
+    cliente_err = TestClient(crear_app(f"sqlite:///{tmp_path / 'p2.db'}", precios=precios_err))
+    res_err = cliente_err.get("/api/precios").json()
+    assert res_err["disponible"] is False
+    assert res_err["pares"] == {}

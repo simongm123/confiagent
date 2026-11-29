@@ -108,6 +108,8 @@ class Evento(Base):
     accion: Mapped[str] = mapped_column(String(40))
     detalle: Mapped[str] = mapped_column(Text)
     fecha: Mapped[datetime] = mapped_column(default=ahora)
+    hash_previo: Mapped[str] = mapped_column(String(64), default="")
+    hash_actual: Mapped[str] = mapped_column(String(64), default="")
 
 
 class UsoTokens(Base):

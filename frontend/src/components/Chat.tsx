@@ -1,10 +1,22 @@
 import { useEffect, useRef } from "react";
-import type { Mensaje, Tarjeta } from "../types";
+import type { Mensaje, PreciosBelo, Tarjeta, TarjetaPropuesta } from "../types";
 import { Decision } from "./Decision";
 import { TarjetaPago } from "./TarjetaPago";
 
-function VerTarjeta({ tarjeta, alTerminar }: { tarjeta: Tarjeta; alTerminar: () => void }) {
-  if (tarjeta.tipo === "pago") return <TarjetaPago datos={tarjeta} alTerminar={alTerminar} />;
+function VerTarjeta({
+  tarjeta,
+  precios,
+  alProponerRegla,
+  alTerminar,
+}: {
+  tarjeta: Tarjeta;
+  precios?: PreciosBelo | null;
+  alProponerRegla?: (tarjeta: TarjetaPropuesta) => void;
+  alTerminar: () => void;
+}) {
+  if (tarjeta.tipo === "pago") {
+    return <TarjetaPago datos={tarjeta} precios={precios} alProponerRegla={alProponerRegla} alTerminar={alTerminar} />;
+  }
   if (tarjeta.tipo === "ingreso" || tarjeta.tipo === "regla") {
     return (
       <article className="space-y-3 rounded-xl bg-tarjeta p-4">
@@ -22,7 +34,19 @@ function VerTarjeta({ tarjeta, alTerminar }: { tarjeta: Tarjeta; alTerminar: () 
   return <p className="rounded-xl bg-tarjeta p-4 text-sm">{tarjeta.texto}</p>;
 }
 
-export function Chat({ mensajes, pensando, alTerminar }: { mensajes: Mensaje[]; pensando: boolean; alTerminar: () => void }) {
+export function Chat({
+  mensajes,
+  pensando,
+  precios,
+  alProponerRegla,
+  alTerminar,
+}: {
+  mensajes: Mensaje[];
+  pensando: boolean;
+  precios?: PreciosBelo | null;
+  alProponerRegla?: (tarjeta: TarjetaPropuesta) => void;
+  alTerminar: () => void;
+}) {
   const final = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // Sin devolver nada: React toma lo que devuelve un efecto como función de limpieza.
@@ -46,7 +70,7 @@ export function Chat({ mensajes, pensando, alTerminar }: { mensajes: Mensaje[]; 
           <div key={mensaje.id} className="max-w-2xl space-y-2">
             {mensaje.texto && <p className="rounded-xl bg-tarjeta p-4 text-sm">{mensaje.texto}</p>}
             {mensaje.tarjetas.map((tarjeta, indice) => (
-              <VerTarjeta key={indice} tarjeta={tarjeta} alTerminar={alTerminar} />
+              <VerTarjeta key={indice} tarjeta={tarjeta} precios={precios} alProponerRegla={alProponerRegla} alTerminar={alTerminar} />
             ))}
             {!!mensaje.tokens && <p className="text-[11px] text-tenue">{mensaje.tokens} tokens</p>}
           </div>

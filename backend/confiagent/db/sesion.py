@@ -1,9 +1,19 @@
 """Conexión: SQLite al programar, PostgreSQL (Supabase, pooler en modo sesión) en la nube."""
 
-from sqlalchemy import create_engine, event, text
+from sqlalchemy import create_engine, event, inspect, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from .modelos import Base
+
+
+def _asegurar_columnas_eventos(motor) -> None:
+    columnas = {col["name"] for col in inspect(motor).get_columns("eventos")}
+    faltantes = [c for c in ("hash_previo", "hash_actual") if c not in columnas]
+    if not faltantes:
+        return
+    with motor.begin() as conexion:
+        for col in faltantes:
+            conexion.execute(text(f"ALTER TABLE eventos ADD COLUMN {col} VARCHAR(64) NOT NULL DEFAULT ''"))
 
 
 def crear_fabrica(url: str) -> sessionmaker[Session]:
@@ -17,6 +27,7 @@ def crear_fabrica(url: str) -> sessionmaker[Session]:
         event.listen(motor, "connect", lambda conexion, _: conexion.execute("PRAGMA foreign_keys=ON"))
 
     Base.metadata.create_all(motor)
+    _asegurar_columnas_eventos(motor)
 
     if not es_sqlite:
         # Seguridad por filas sin políticas: la Data API de Supabase no puede leer nada.

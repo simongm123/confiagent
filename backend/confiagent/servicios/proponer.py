@@ -3,13 +3,15 @@
 import secrets
 from datetime import timedelta
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..config import MINUTOS_VIGENCIA_PROPUESTA
-from ..db.modelos import Evento, Factura, Propuesta, ahora
+from ..db.modelos import Factura, Propuesta, ahora
 from ..dominio.dinero import a_texto, formato
-from ..dominio.juez import evaluar, explicar
+from ..dominio.juez import contrafactual, evaluar, explicar
 from ..dominio.modelos import Contexto, Destino, Estado, Lectura, Veredicto, clave_nombre
+from . import auditoria
 from .consultas import contexto as leer_contexto
 
 
@@ -30,7 +32,24 @@ def motivos_explicados(lectura: Lectura, actual: Contexto, veredicto: Veredicto)
     return [{"codigo": m.value, "texto": explicar(m, lectura, actual, veredicto)} for m in veredicto.motivos]
 
 
-def tarjeta_pago(propuesta: Propuesta, factura: Factura, actual: Contexto) -> dict:
+def _lectura_de_factura(factura: Factura) -> Lectura:
+    destino = Destino(factura.destino_tipo, factura.destino_valor) if factura.destino_tipo and factura.destino_valor else None
+    return Lectura(
+        beneficiario=factura.beneficiario,
+        numero=factura.numero,
+        monto=factura.monto,
+        moneda=factura.moneda,
+        destino=destino,
+        sospechas=tuple(factura.sospechas),
+    )
+
+
+def tarjeta_pago(
+    propuesta: Propuesta, factura: Factura, actual: Contexto, veredicto: Veredicto | None = None
+) -> dict:
+    lectura = _lectura_de_factura(factura)
+    if veredicto is None:
+        veredicto = evaluar(lectura, actual)
     registrado: Destino | None = actual.beneficiarios.get(clave_nombre(factura.beneficiario or ""))
     saldo_despues = actual.saldo - factura.total if factura.total and factura.estado != "frenada" else None
     return {
@@ -50,6 +69,9 @@ def tarjeta_pago(propuesta: Propuesta, factura: Factura, actual: Contexto) -> di
             {"tipo": registrado.tipo, "valor": registrado.valor} if registrado else None
         ),
         "saldo_despues": a_texto(saldo_despues),
+        "vence": propuesta.vence.isoformat() + "Z",
+        "minutos_vigencia": MINUTOS_VIGENCIA_PROPUESTA,
+        "contrafactual": contrafactual(lectura, actual, veredicto),
     }
 
 
@@ -75,11 +97,34 @@ def proponer_pago(sesion: Session, demo_id: str, lectura: Lectura, texto: str) -
     sesion.add(factura)
     sesion.flush()
     propuesta = _propuesta(sesion, demo_id, "pago", {}, factura.id)
-    if veredicto.estado == Estado.FRENADA:
-        detalle = f"Factura {lectura.numero} de {lectura.beneficiario}: " + ", ".join(veredicto.motivos)
-        sesion.add(Evento(demo_id=demo_id, accion="frenada", detalle=detalle))
+    if veredicto.estado in (Estado.FRENADA, Estado.POR_VERIFICAR):
+        detalle = (
+            f"Factura {lectura.numero or 'sin número'} de {lectura.beneficiario or 'sin beneficiario'}: "
+            + ", ".join(veredicto.motivos)
+        )
+        auditoria.registrar(sesion, demo_id, veredicto.estado.value, detalle)
     sesion.commit()
-    return tarjeta_pago(propuesta, factura, actual)
+    return tarjeta_pago(propuesta, factura, actual, veredicto)
+
+
+def pendientes(sesion: Session, demo_id: str) -> list[dict]:
+    """Propuestas de pago pendientes y vigentes para recuperarlas al recargar la página."""
+    filas = sesion.execute(
+        select(Propuesta, Factura)
+        .join(Factura, Propuesta.factura_id == Factura.id)
+        .where(
+            Propuesta.demo_id == demo_id,
+            Propuesta.tipo == "pago",
+            Propuesta.estado == "pendiente",
+            Propuesta.vence > ahora(),
+            Factura.situacion == "pendiente",
+        )
+        .order_by(Propuesta.creada.asc())
+    ).all()
+    if not filas:
+        return []
+    actual = leer_contexto(sesion, demo_id)
+    return [tarjeta_pago(propuesta, factura, actual) for propuesta, factura in filas]
 
 
 def proponer_ingreso(sesion: Session, demo_id: str, monto: int, contraparte: str) -> dict:

@@ -1,6 +1,8 @@
 """El juez: la única puerta que decide si un pago puede avanzar. La IA no participa."""
 
-from .dinero import formato
+from dataclasses import replace
+
+from .dinero import a_texto, formato
 from .modelos import (
     COMISIONES,
     MONEDA,
@@ -9,10 +11,24 @@ from .modelos import (
     Lectura,
     Motivo,
     PagoPrevio,
+    Reglas,
     Veredicto,
     clave_nombre,
     clave_numero,
 )
+
+_FRENOS = frozenset(
+    {
+        Motivo.DATOS_INCOMPLETOS,
+        Motivo.DESTINO_CAMBIADO,
+        Motivo.FACTURA_REPETIDA,
+        Motivo.SIN_REGLAS,
+        Motivo.SOBRE_LIMITE,
+        Motivo.SOBRE_PRESUPUESTO,
+        Motivo.SALDO_INSUFICIENTE,
+    }
+)
+_AJUSTABLES = frozenset({Motivo.SIN_REGLAS, Motivo.SOBRE_LIMITE, Motivo.SOBRE_PRESUPUESTO})
 
 
 def _misma_factura(pago: PagoPrevio, numero: str, monto: int) -> bool:
@@ -111,3 +127,53 @@ def explicar(motivo: Motivo, lectura: Lectura, contexto: Contexto, veredicto: Ve
             return f"Le pagaste este mismo monto hace {dias} días o menos. Confirma que no es la misma factura."
         case Motivo.TEXTO_SOSPECHOSO:
             return "El mensaje mete prisa, anuncia otra cuenta o da órdenes al agente. Verifica antes de pagar."
+
+
+def contrafactual(lectura: Lectura, contexto: Contexto, veredicto: Veredicto) -> dict | None:
+    """Calcula el ajuste mínimo en reglas cuando es lo único que frena, y lo verifica re-evaluando."""
+    if veredicto.estado != Estado.FRENADA or lectura.monto is None or veredicto.total is None:
+        return None
+    frenos = [m for m in veredicto.motivos if m in _FRENOS]
+    if not frenos or any(m not in _AJUSTABLES for m in frenos):
+        return None
+
+    reglas = contexto.reglas
+    nuevo_limite = (
+        lectura.monto
+        if (reglas.limite_por_pago is None or Motivo.SOBRE_LIMITE in frenos)
+        else reglas.limite_por_pago
+    )
+    nuevo_presupuesto = (
+        contexto.gastado_mes + veredicto.total
+        if (reglas.presupuesto_mes is None or Motivo.SOBRE_PRESUPUESTO in frenos)
+        else reglas.presupuesto_mes
+    )
+    simulado = evaluar(
+        lectura,
+        replace(contexto, reglas=Reglas(nuevo_limite, nuevo_presupuesto, reglas.dias_monto_repetido)),
+    )
+    if simulado.estado == Estado.FRENADA:
+        return None
+
+    cambios: dict[str, int] = {}
+    if nuevo_limite != reglas.limite_por_pago:
+        cambios["limite_por_pago"] = nuevo_limite
+    if nuevo_presupuesto != reglas.presupuesto_mes:
+        cambios["presupuesto_mes"] = nuevo_presupuesto
+    if not cambios:
+        return None
+
+    partes = []
+    if "limite_por_pago" in cambios:
+        partes.append(f"subir tu límite por pago a {formato(nuevo_limite)}")
+    if "presupuesto_mes" in cambios:
+        partes.append(f"subir tu presupuesto del mes a {formato(nuevo_presupuesto)}")
+    destino_estado = "lista" if simulado.estado == Estado.LISTA else "por verificar"
+    texto = f"Para aprobarla necesitarías {' y '.join(partes)}; así quedaría {destino_estado} (verificado)."
+    return {
+        "texto": texto,
+        "estado_resultante": simulado.estado.value,
+        "limite_por_pago": a_texto(cambios.get("limite_por_pago")),
+        "presupuesto_mes": a_texto(cambios.get("presupuesto_mes")),
+        "verificado": True,
+    }

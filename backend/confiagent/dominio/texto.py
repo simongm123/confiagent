@@ -9,7 +9,7 @@ import re
 import unicodedata
 from dataclasses import replace
 
-from .modelos import Destino, Lectura, clave_nombre
+from .modelos import Destino, Lectura, clave_nombre, plegar_texto
 
 _SOSPECHAS = {
     "urgencia": r"\burgente\b|\bhoy mismo\b|\bde inmediato\b|\binmediatamente\b|\bsuspendemos\b|\burgent\b|\basap\b",
@@ -30,7 +30,7 @@ _DIRECCIONES = re.compile(r"\bdemo-[\w-]+|\b0x[0-9a-f]{40}\b|\bT[1-9A-HJ-NP-Za-k
 
 
 def _sin_tildes(texto: str) -> str:
-    return unicodedata.normalize("NFKD", texto).encode("ascii", "ignore").decode().lower()
+    return unicodedata.normalize("NFKD", plegar_texto(texto)).encode("ascii", "ignore").decode().lower()
 
 
 def detectar_sospechas(texto: str) -> tuple[str, ...]:
@@ -52,19 +52,19 @@ def numeros_en(texto: str) -> set[int]:
 
 
 def _aparece_numero(numero: str, texto: str) -> bool:
-    letras = re.sub(r"[^A-Z0-9]", "", numero.upper())
+    letras = re.sub(r"[^A-Z0-9]", "", plegar_texto(numero).upper())
     if not letras:
         return False
     patron = r"[\s\-_/.#]*".join(letras)
-    return re.search(rf"(?<![A-Z0-9]){patron}(?![A-Z0-9])", texto.upper()) is not None
+    return re.search(rf"(?<![A-Z0-9]){patron}(?![A-Z0-9])", plegar_texto(texto).upper()) is not None
 
 
 def _aparece_destino(destino: Destino, texto: str) -> bool:
-    valor = destino.valor.strip()
+    valor = plegar_texto(destino.valor).strip()
     if not valor:
         return False
     banderas = re.IGNORECASE if destino.tipo == "belotag" else 0
-    return re.search(rf"(?<![\w-]){re.escape(valor)}(?![\w-])", texto, banderas) is not None
+    return re.search(rf"(?<![\w-]){re.escape(valor)}(?![\w-])", plegar_texto(texto), banderas) is not None
 
 
 def validar_contra_texto(lectura: Lectura, texto: str) -> Lectura:

@@ -1,4 +1,4 @@
-import type { Ejemplo, Movimiento, RespuestaChat, Resumen, TarjetaPago } from "./types";
+import type { BitacoraData, Ejemplo, Movimiento, PreciosBelo, RespuestaChat, Resumen, TarjetaPago, TarjetaPropuesta } from "./types";
 
 export class ErrorApi extends Error {
   constructor(
@@ -26,8 +26,13 @@ async function pedir<T>(ruta: string, cuerpo?: unknown, metodo = cuerpo ? "POST"
 export const api = {
   resumen: () => pedir<Resumen>("/resumen"),
   movimientos: () => pedir<Movimiento[]>("/movimientos"),
+  pendientes: () => pedir<TarjetaPago[]>("/pendientes"),
+  eventos: () => pedir<BitacoraData>("/eventos"),
+  precios: () => pedir<PreciosBelo>("/precios"),
   ejemplos: () => pedir<Ejemplo[]>("/ejemplos"),
   prepararEjemplo: (id: string) => pedir<TarjetaPago>(`/ejemplos/${id}`, undefined, "POST"),
+  proponerRegla: (datos: { limite_por_pago?: string | null; presupuesto_mes?: string | null }) =>
+    pedir<TarjetaPropuesta>("/reglas/proponer", datos),
   chat: (mensaje: string) => pedir<RespuestaChat>("/chat", { mensaje }),
   confirmar: (id: string, verificado: boolean) =>
     pedir<{ mensaje: string }>(`/propuestas/${id}/confirmar`, { verificado }),

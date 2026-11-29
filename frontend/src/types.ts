@@ -18,6 +18,14 @@ export type Resumen = {
   ia_disponible: boolean;
 };
 
+export type Contrafactual = {
+  texto: string;
+  estado_resultante: string;
+  limite_por_pago: string | null;
+  presupuesto_mes: string | null;
+  verificado: boolean;
+};
+
 export type TarjetaPago = {
   tipo: "pago";
   propuesta_id: string;
@@ -31,7 +39,35 @@ export type TarjetaPago = {
   destino: Destino | null;
   destino_registrado: Destino | null;
   saldo_despues: string | null;
+  vence?: string;
+  minutos_vigencia?: number;
+  contrafactual?: Contrafactual | null;
   ejemplo?: boolean;
+};
+
+export type ParPrecio = { par: string; bid: string; ask: string; spread: string };
+
+export type PreciosBelo = {
+  fuente: string;
+  disponible: boolean;
+  actualizado: string | null;
+  pares: Record<string, ParPrecio>;
+};
+
+export type EventoAuditoria = {
+  id: number;
+  fecha: string;
+  accion: string;
+  detalle: string;
+  hash: string;
+  hash_previo: string;
+};
+
+export type BitacoraData = {
+  integra: boolean;
+  total: number;
+  cabeza: string | null;
+  eventos: EventoAuditoria[];
 };
 
 export type TarjetaPropuesta = { tipo: "ingreso" | "regla"; propuesta_id: string; texto: string };

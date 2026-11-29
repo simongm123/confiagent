@@ -9,7 +9,7 @@ from .. import config, datos_demo
 from ..dominio.dinero import a_centavos
 from ..dominio.texto import validar_contra_texto
 from ..observabilidad import tokens
-from ..servicios import consultas, ejecutar, proponer, visitantes
+from ..servicios import auditoria, consultas, ejecutar, proponer, visitantes
 from .dependencias import Db, DemoId
 
 router = APIRouter(prefix="/api")
@@ -88,6 +88,21 @@ async def chat(datos: Mensaje, demo_id: DemoId, request: Request):
 @router.get("/movimientos")
 def movimientos(demo_id: DemoId, sesion: Db):
     return consultas.movimientos(sesion, demo_id)
+
+
+@router.get("/pendientes")
+def pendientes(demo_id: DemoId, sesion: Db):
+    return proponer.pendientes(sesion, demo_id)
+
+
+@router.get("/eventos")
+def eventos(demo_id: DemoId, sesion: Db):
+    return auditoria.consultar(sesion, demo_id)
+
+
+@router.get("/precios")
+def precios(request: Request):
+    return request.app.state.precios.obtener()
 
 
 @router.get("/ejemplos")

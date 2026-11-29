@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { monto } from "../api";
-import type { Destino, TarjetaPago as Datos } from "../types";
+import { api, ErrorApi, monto } from "../api";
+import type { Destino, PreciosBelo, TarjetaPago as Datos, TarjetaPropuesta } from "../types";
 import { Decision } from "./Decision";
 
 const ESTADOS = {
@@ -21,11 +21,66 @@ function Dato({ nombre, valor }: { nombre: string; valor: string }) {
   );
 }
 
-export function TarjetaPago({ datos, alTerminar }: { datos: Datos; alTerminar: () => void }) {
+function horaVigencia(iso?: string): string | null {
+  if (!iso) return null;
+  const fecha = new Date(iso);
+  if (Number.isNaN(fecha.getTime())) return null;
+  return fecha.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
+
+function referenciaLocal(total: string | null, precios?: PreciosBelo | null): string | null {
+  if (!total || !precios?.disponible) return null;
+  const usdt = Number(total);
+  if (!Number.isFinite(usdt) || usdt <= 0) return null;
+  const partes = (["COP", "ARS"] as const)
+    .map((moneda) => {
+      const par = precios.pares[moneda];
+      if (!par) return null;
+      const valor = Math.round(usdt * Number(par.bid));
+      return `≈ ${new Intl.NumberFormat("es-CO", { maximumFractionDigits: 0 }).format(valor)} ${moneda}`;
+    })
+    .filter(Boolean);
+  return partes.length ? `Ref. Belo en vivo: ${partes.join(" · ")}` : null;
+}
+
+export function TarjetaPago({
+  datos,
+  precios,
+  alProponerRegla,
+  alTerminar,
+}: {
+  datos: Datos;
+  precios?: PreciosBelo | null;
+  alProponerRegla?: (tarjeta: TarjetaPropuesta) => void;
+  alTerminar: () => void;
+}) {
   const [verificado, setVerificado] = useState(false);
+  const [proponiendo, setProponiendo] = useState(false);
+  const [propuesto, setPropuesto] = useState(false);
+  const [errorAjuste, setErrorAjuste] = useState<string | null>(null);
   const estado = ESTADOS[datos.estado];
   const cambioDestino = datos.motivos.some((m) => m.codigo === "DESTINO_CAMBIADO");
   const puede = datos.estado === "lista" || (datos.estado === "por_verificar" && verificado);
+  const vigencia = datos.estado !== "frenada" ? horaVigencia(datos.vence) : null;
+  const refLocal = referenciaLocal(datos.total, precios);
+
+  async function proponerAjuste() {
+    if (!datos.contrafactual || proponiendo || propuesto) return;
+    setProponiendo(true);
+    setErrorAjuste(null);
+    try {
+      const tarjeta = await api.proponerRegla({
+        limite_por_pago: datos.contrafactual.limite_por_pago,
+        presupuesto_mes: datos.contrafactual.presupuesto_mes,
+      });
+      setPropuesto(true);
+      alProponerRegla?.(tarjeta);
+    } catch (error) {
+      setErrorAjuste(error instanceof ErrorApi ? error.message : "No pude preparar el ajuste.");
+    } finally {
+      setProponiendo(false);
+    }
+  }
 
   return (
     <article className="space-y-3 rounded-xl bg-tarjeta p-4">
@@ -69,6 +124,36 @@ export function TarjetaPago({ datos, alTerminar }: { datos: Datos; alTerminar: (
       </dl>
 
       {!cambioDestino && datos.destino && <p className="break-all text-xs text-tenue">Destino: {describir(datos.destino)}</p>}
+
+      {(vigencia || refLocal) && (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-tenue">
+          {vigencia && (
+            <span>
+              Cotización válida {datos.minutos_vigencia ?? 15} min · hasta {vigencia}
+            </span>
+          )}
+          {refLocal && <span>{refLocal}</span>}
+        </div>
+      )}
+
+      {datos.contrafactual && (
+        <div className="space-y-2 rounded-lg border border-marca/40 bg-marca/10 p-3 text-sm">
+          <p className="text-xs font-semibold uppercase tracking-wide text-violet-200">Ajuste mínimo verificado</p>
+          <p className="text-suave">{datos.contrafactual.texto}</p>
+          {errorAjuste && <p className="text-xs text-rose-300">{errorAjuste}</p>}
+          {alProponerRegla && !propuesto && (
+            <button
+              type="button"
+              className="rounded-full bg-alto px-4 py-1.5 text-xs font-semibold text-texto hover:bg-marca hover:text-white"
+              disabled={proponiendo}
+              onClick={proponerAjuste}
+            >
+              {proponiendo ? "Preparando…" : "Proponer este ajuste"}
+            </button>
+          )}
+          {propuesto && <p className="text-xs text-emerald-300">Propuesta de regla creada abajo para confirmar.</p>}
+        </div>
+      )}
 
       {datos.estado === "por_verificar" && (
         <label className="flex items-start gap-2 text-sm text-suave">

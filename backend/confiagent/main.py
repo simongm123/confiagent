@@ -9,13 +9,19 @@ from . import config
 from .agentes.orquestador import Conversacion
 from .api.rutas import router
 from .db.sesion import crear_fabrica
+from .fuentes.belo_precios import PreciosBelo
 from .pagos.simulador import Simulador
 
 
-def crear_app(url_base_datos: str | None = None, modelo=None) -> FastAPI:
+def crear_app(url_base_datos: str | None = None, modelo=None, precios=None) -> FastAPI:
     app = FastAPI(title="ConfiAgent", docs_url=None, redoc_url=None, openapi_url=None)
     app.state.fabrica = crear_fabrica(url_base_datos or config.DATABASE_URL)
     app.state.puerta = Simulador()  # la demo solo simula pagos
+    app.state.precios = (
+        precios
+        if precios is not None
+        else PreciosBelo(url=config.BELO_PRECIOS_URL, activo=config.BELO_PRECIOS_ACTIVO)
+    )
 
     # Sin clave (o con el interruptor apagado) la demo funciona con los ejemplos ya leídos.
     if modelo is None and config.IA_ACTIVA and os.getenv("GOOGLE_API_KEY"):

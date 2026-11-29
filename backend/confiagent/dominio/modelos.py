@@ -98,12 +98,23 @@ class Veredicto:
     total: int | None
 
 
+_HOMOGLIFOS = str.maketrans(
+    "аАвВеЕіІјЈкКмМнНоОрРсСтТуУхХαΑβΒεΕηΗιΙκΚμΜνΝοΟρΡτΤυΥχΧ",
+    "aAbBeEiIjJkKmMhHoOpPcCtTyYxXaAbBeEhHiIkKmMnNoOpPtTyYxX",
+)
+
+
+def plegar_texto(texto: str) -> str:
+    """Normaliza NFKC y pliega homóglifos cirílicos/griegos a su equivalente latino."""
+    return unicodedata.normalize("NFKC", texto).translate(_HOMOGLIFOS)
+
+
 def clave_nombre(nombre: str) -> str:
     """'Estudio Ñandú' y 'estudio nandu' son el mismo beneficiario."""
-    sin_tildes = unicodedata.normalize("NFKD", nombre).encode("ascii", "ignore").decode()
+    sin_tildes = unicodedata.normalize("NFKD", plegar_texto(nombre)).encode("ascii", "ignore").decode()
     return " ".join(sin_tildes.lower().split())
 
 
 def clave_numero(numero: str) -> str:
     """'EN-2026-088' y 'en 2026 088' son la misma factura."""
-    return re.sub(r"[^A-Z0-9]", "", numero.upper())
+    return re.sub(r"[^A-Z0-9]", "", plegar_texto(numero).upper())
