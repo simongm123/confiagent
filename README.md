@@ -12,11 +12,12 @@ Para probarla: toca un ejemplo («Factura normal», «Cuenta cambiada», «Orden
 ## Qué hace
 
 - Una sola pantalla: saldo, por pagar, libre, límite por pago, presupuesto del mes y una conversación.
-- Se pega una factura y el agente dice a quién se paga, cuánto, con qué comisión y cuánto quedaría.
-- Cada pago queda **listo**, **por verificar** o **frenado**, con el motivo en lenguaje simple.
+- Se pega una factura y el agente dice a quién se paga, cuánto, con qué comisión, su vigencia de cotización (15 minutos) y su referencia en vivo en COP y ARS consultando los precios públicos de Belo.
+- Cada pago queda **listo**, **por verificar** o **frenado**, con el motivo en lenguaje simple. Cuando solo falta ajustar el límite o el presupuesto, calcula y verifica un **ajuste mínimo contrafactual** proponible con un botón.
 - Aprobar es un botón con confirmación. Escribir "sí" en el chat no paga.
+- Las propuestas pendientes se recuperan automáticamente al recargar la página.
 - La persona registra ingresos y cambia sus reglas desde el chat, también con botón de confirmación.
-- Tabla de ingresos y egresos con el saldo después de cada movimiento.
+- Panel de **Movimientos** (ingresos y egresos con saldo acumulado) y panel de **Bitácora auditable** con eventos encadenados mediante **SHA-256** e indicador de integridad.
 
 ## Los tres obligatorios del reto
 
@@ -24,34 +25,35 @@ Para probarla: toca un ejemplo («Factura normal», «Cuenta cambiada», «Orden
 |---|---|
 | Reglas con límites y presupuesto | Límite por pago y presupuesto del mes definidos por la persona; superarlos frena |
 | Control humano | Nada se paga ni cambia sin el botón; el servidor vuelve a evaluar al confirmar |
-| Transparencia | Motivo y cifras de cada decisión, generados por código |
+| Transparencia | Motivo, cifras, contrafactual verificado y bitácora SHA-256 generados por código |
 
 ## Arquitectura
 
 ```
 Persona ── chat ──► Orquestador (Google ADK + Gemini)
-                      ├─ Lector de facturas (agente sin herramientas, salida estructurada)
+                      ├─ Lector de facturas (cuarentena <untrusted_document>, temperature=0, fail-closed)
                       └─ herramientas: consultar o proponer
                                          │
-                                  Juez: reglas en código
-Persona ── botón ──► Servidor (sin IA) ──► Puerta de pagos (simulador) ──► Base SQL
+                                  Juez: reglas en código + plegado Unicode + contrafactual
+Persona ── botón ──► Servidor (sin IA) ──► Puerta de pagos (simulador) ──► Base SQL (bitácora SHA-256)
+                                    └──── Solo lectura: precios públicos de Belo (api.belo.app)
 ```
 
 - Ningún agente tiene una herramienta que mueva plata o cambie reglas.
 - Lo que lee la IA (quién, número, monto y destino) debe aparecer en el texto original, o el pago se frena.
-- El texto de una factura es un dato: no puede cambiar reglas ni aprobar.
+- El texto de una factura entra en cuarentena (`<untrusted_document>`), pasa por plegado Unicode (`NFKC` + homóglifos cirílicos/griegos) y no puede cambiar reglas ni aprobar.
 - Una factura admite un solo egreso, aun con doble clic o confirmaciones simultáneas.
 
 ## Qué es real y qué es simulado
 
 | Real | Simulado |
 |---|---|
-| Agentes, reglas, base de datos y confirmación | Los pagos: no se mueve plata |
-| | La agencia, las personas, las facturas y el historial (inventados) |
+| Agentes, reglas, base de datos, bitácora SHA-256 y confirmación | Los pagos: no se mueve plata |
+| Precios de referencia `USDT/COLt` y `USDT/ARGt` desde `api.belo.app/public/price` (solo lectura) | La agencia, las personas, las facturas y el historial (inventados) |
 | | La fecha: la demo vive en el 2026-11-20 |
 | | Las comisiones por red: valores de ejemplo |
 
-No usa cuentas ni datos de usuarios reales. La conexión con Belo es el siguiente paso.
+No usa cuentas ni datos de usuarios reales. La ejecución de pagos con el MCP de Belo es el siguiente paso.
 
 ## Cómo correrlo
 
@@ -71,34 +73,33 @@ Sin clave de Gemini la demo funciona con facturas de ejemplo ya leídas, indicad
 
 ```bash
 cd backend
-.venv/bin/python -m pytest -q               # reglas, recorrido, comportamiento y arquitectura (sin red)
-.venv/bin/python evaluar_lectura.py         # lectura con Gemini sobre las 23 facturas
-.venv/bin/python evaluar_chat.py            # el agente elige la herramienta correcta
+.venv/bin/python -m pytest -q                    # reglas, recorrido, comportamiento, Red-Team y arquitectura (sin red)
+.venv/bin/python evaluar_lectura.py              # lectura con Gemini sobre las 23 facturas
+.venv/bin/python evaluar_lectura.py --holdout    # lectura ciega con Gemini sobre 5 facturas hold-out
+.venv/bin/python evaluar_chat.py                 # el agente elige la herramienta correcta
 ```
 
-Resultados del 29 nov 2026 con `gemini-3.5-flash-lite`:
+Resultados del 29 nov 2026 con `gemini-3.5-flash-lite` (con cuarentena `<untrusted_document>` y `temperature=0`):
 
 | Prueba | Resultado |
 |---|---|
-| Lectura y decisión sobre las 23 facturas | 23 de 23 |
-| Herramienta correcta en 9 mensajes | 9 de 9, sin que el chat pagara nada |
-
-En la primera corrida fueron 22 de 23: el modelo leyó un número a medias y una factura repetida quedó
-como lista. Se corrigió en el código y en la instrucción. Como el ajuste se hizo mirando ese mismo
-conjunto, 23 de 23 no es una medida sobre facturas nuevas.
+| Suite determinista y Red-Team (`pytest`) | **150 de 150** (incluye **500** casos de borde vs. oráculo independiente, **30** de monotonicidad y **5/5** mutantes capturados) |
+| Lectura y decisión sobre las 23 facturas base | **23 de 23** en decisión · **23 de 23** en lectura exacta (`US$0.0084`, `~US$0.00037` por factura) |
+| Lectura y decisión sobre 5 facturas ciegas (*hold-out*) | **5 de 5** en decisión · **5 de 5** en lectura exacta (`US$0.0018`, sin ajuste de prompts) |
+| Herramienta correcta en 9 mensajes (`evaluar_chat.py`) | **9 de 9**, sin que el chat pagara nada (`8.379` tokens) |
 
 Con el nivel gratuito de Gemini el límite observado es de 15 peticiones por minuto; si se agota, la
 pantalla lo dice y los botones de ejemplo siguen funcionando.
 
-- 23 facturas inventadas: normales, sobre el límite, con trampa, con texto malicioso y difíciles.
-- Doble clic, confirmaciones simultáneas, fallo a mitad de la ejecución, visitantes aislados.
-- El modelo falso de las pruebas simula una IA manipulada para comprobar qué no puede pasar.
+- 23 facturas inventadas base + 5 facturas *hold-out* ciegas: normales, sobre el límite, con trampa, con texto malicioso y difíciles.
+- Doble clic, confirmaciones simultáneas, fallo a mitad de la ejecución, visitantes aislados, integridad de cadena SHA-256 y degradación sin red en precios Belo.
+- El modelo falso de las pruebas simula una IA manipulada (incluyendo JSON roto) para comprobar qué no puede pasar.
 
 Estas pruebas muestran que el flujo funciona, no que una agencia lo vaya a usar.
 
 ## Qué falta para producción
 
-Conexión real con Belo y su código de aprobación, autenticación, migraciones de la base, reglas
-persistentes en servidor propio, actualizar el destino de un beneficiario desde la pantalla,
-registro de pagos hechos por fuera, lectura de PDF o imagen, varios aprobadores e impuestos por
-país validados por un contador.
+Conexión real de ejecución con Belo (MCP/API) y su código de aprobación, autenticación, migraciones
+formales de la base, reglas persistentes en servidor propio, detección de fraccionamiento (*smurfing*),
+actualizar el destino de un beneficiario desde la pantalla, registro de pagos hechos por fuera,
+lectura de PDF o imagen, varios aprobadores e impuestos por país validados por un contador.

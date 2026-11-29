@@ -59,12 +59,15 @@ async def leer_con_espera(lector: Lector, texto: str):
             await asyncio.sleep(int(espera.group(1)) + 2 if espera else 30)
 
 
-async def main(elegidos: list[str]) -> int:
+async def main(argumentos: list[str]) -> int:
     if not os.getenv("GOOGLE_API_KEY"):
         print("Falta GOOGLE_API_KEY en backend/.env")
         return 2
+    usar_holdout = "--holdout" in argumentos
+    elegidos = [arg for arg in argumentos if arg != "--holdout"]
+    fuente = datos_demo.holdout() if usar_holdout else datos_demo.casos()
     lector = Lector(config.MODELO, contar)
-    casos = [c for c in datos_demo.casos() if not elegidos or c["id"] in elegidos]
+    casos = [c for c in fuente if not elegidos or c["id"] in elegidos]
     decisiones = lecturas = 0
     for caso in casos:
         contexto = ajustar(contexto_base(), caso["ajustes_al_estado_base"])

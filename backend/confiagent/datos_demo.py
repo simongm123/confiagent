@@ -32,6 +32,10 @@ def casos() -> list[dict]:
     return _leer("casos")
 
 
+def holdout() -> list[dict]:
+    return _leer("holdout")
+
+
 def recorrido() -> list[dict]:
     return _leer("recorrido")
 

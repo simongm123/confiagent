@@ -87,6 +87,20 @@ def test_decision_de_cada_caso(caso):
         assert explicar(motivo, lectura, contexto, veredicto)
 
 
+@pytest.mark.parametrize("caso", datos_demo.holdout(), ids=lambda c: c["id"])
+def test_decision_holdout(caso):
+    contexto = ajustar(contexto_base(), caso["ajustes_al_estado_base"])
+    lectura = validar_contra_texto(datos_demo.a_lectura(caso["extraccion_esperada"]), caso["texto"])
+
+    veredicto = evaluar(lectura, contexto)
+
+    esperado = caso["esperado"]
+    assert veredicto.estado == esperado["estado"]
+    assert sorted(veredicto.motivos) == sorted(esperado["motivos"])
+    assert a_texto(veredicto.comision) == esperado["comision"]
+    assert a_texto(veredicto.total) == esperado["total"]
+
+
 @pytest.mark.parametrize("caso", datos_demo.casos(), ids=lambda c: c["id"])
 def test_la_validacion_contra_el_texto_no_cambia_la_decision(caso):
     """Una lectura correcta pasa la validación; las alertas se detectan sin ayuda del modelo."""
