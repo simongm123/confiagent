@@ -67,6 +67,9 @@ export function TarjetaPago({
   const puede = datos.estado === "lista" || (datos.estado === "por_verificar" && verificado);
   const vigencia = datos.estado !== "frenada" ? horaVigencia(datos.vence) : null;
   const refLocal = referenciaLocal(datos.total, precios);
+  // Una comisión de cero no se muestra; si no se pudo calcular (null), se ve el guion.
+  const sinComision = datos.comision === "0.00";
+  const detalleComision = sinComision ? "" : ` (${monto(datos.monto)} + ${monto(datos.comision)} de comisión)`;
 
   async function proponerAjuste() {
     if (!datos.contrafactual || proponiendo || propuesto) return;
@@ -120,9 +123,9 @@ export function TarjetaPago({
         </div>
       )}
 
-      <dl className="grid grid-cols-2 gap-2 rounded-lg bg-panel px-3 py-2 sm:grid-cols-4">
+      <dl className={`grid grid-cols-2 gap-2 rounded-lg bg-panel px-3 py-2 ${sinComision ? "sm:grid-cols-3" : "sm:grid-cols-4"}`}>
         <Dato nombre="Monto" valor={monto(datos.monto)} />
-        <Dato nombre="Comisión" valor={monto(datos.comision)} />
+        {!sinComision && <Dato nombre="Comisión" valor={monto(datos.comision)} />}
         <Dato nombre="Sale en total" valor={monto(datos.total)} />
         <Dato nombre="Te quedaría" valor={monto(datos.saldo_despues)} />
       </dl>
@@ -173,7 +176,7 @@ export function TarjetaPago({
         perfil={perfil}
         propuestaId={datos.propuesta_id}
         accion={datos.estado === "frenada" ? "" : "Aprobar pago"}
-        resumen={`Vas a pagar ${monto(datos.total)} USDT (con comisión) a ${datos.beneficiario}. El pago es simulado.`}
+        resumen={`Vas a pagar ${monto(datos.total)} USDT${detalleComision} a ${datos.beneficiario}. El pago es simulado.`}
         puede={puede}
         verificado={verificado}
         alTerminar={alTerminar}

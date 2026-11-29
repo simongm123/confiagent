@@ -128,9 +128,10 @@ def _pagar(
             )
         )
     factura.situacion = "pagada"
+    comision = f"Comisión: {formato(veredicto.comision)}. " if veredicto.comision else ""
     return (
         f"Pagué {formato(lectura.monto)} a {lectura.beneficiario} por la factura {lectura.numero}, "
-        f"que aprobaste. Comisión: {formato(veredicto.comision)}. "
+        f"que aprobaste. {comision}"
         f"Quedan {formato(actual.saldo - veredicto.total)}. Pago simulado ({movimiento.referencia})."
     )
 

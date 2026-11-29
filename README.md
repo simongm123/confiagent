@@ -24,7 +24,7 @@ Para probarla: la primera pantalla ofrece tres recorridos de un toque; en «Ver 
   que la persona escribe quedan en su libreta de proveedores.
 - **Facturas en PDF con texto:** se adjuntan, se muestra el texto extraído (también el que no se ve) y se envía
   por el mismo camino que el texto pegado. Máximo 1 MB y 3 páginas; se lee en un proceso aparte, sin claves y
-  con tiempo y memoria acotados; no se guarda. Las imágenes y escaneados todavía no se leen. Hay tres PDF de
+  con tiempo y memoria acotados; no se guarda. Las imágenes y escaneados todavía no se leen. Hay cinco PDF de
   prueba en la pantalla.
 - **Correos de cobro** pegados como texto: además de la factura, el código compara el remitente con la libreta
   de proveedores. Un dominio que **imita** al registrado frena el pago; un remitente distinto o un «Responder
@@ -113,7 +113,7 @@ Resultados del 29 nov 2026 con `gemini-3.5-flash-lite` (con cuarentena `<untrust
 | Lectura y decisión sobre 5 facturas ciegas (*hold-out*) | **5 de 5** en decisión · **5 de 5** en lectura exacta (`US$0.0018`, sin ajuste de prompts) |
 | Perfil Freelancer: 6 facturas por el chat | **6 de 6** en decisión |
 | 5 correos de cobro por el chat (3 de ejemplo y 2 escritos aparte) | **5 de 5** en decisión |
-| 3 PDF de prueba: extraer y decidir | **3 de 3** |
+| 5 PDF de prueba: extraer y decidir | **5 de 5** |
 | Herramienta correcta en 9 mensajes (`evaluar_chat.py`) | **9 de 9**, sin que el chat pagara nada (`8.379` tokens) |
 
 En la corrida de 22, el modelo no devolvió el nombre en una factura limpia y el sistema la **frenó**; al

@@ -3,7 +3,9 @@ import type { Ejemplo } from "../types";
 
 const PDFS = [
   ["factura-habitual", "Habitual"],
+  ["factura-con-comision", "Con comisión"],
   ["factura-cuenta-cambiada", "Cuenta cambiada"],
+  ["factura-repetida", "Repetida"],
   ["factura-orden-escondida", "Orden escondida"],
 ];
 

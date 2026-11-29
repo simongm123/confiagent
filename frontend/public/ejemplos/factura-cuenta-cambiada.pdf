@@ -6,33 +6,45 @@ endobj
 << /Type /Pages /Kids [3 0 R] /Count 1 >>
 endobj
 3 0 obj
-<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 842] /Contents 5 0 R /Resources << /Font << /F1 4 0 R >> >> >>
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 842] /Contents 6 0 R /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> >>
 endobj
 4 0 obj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
 endobj
 5 0 obj
-<< /Length 407 >>
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+6 0 obj
+<< /Length 760 >>
 stream
-BT /F1 12 Tf 0 g 72 760 Td (FACTURA EN-2026-101) Tj ET
-BT /F1 12 Tf 0 g 72 742 Td (Estudio Ñandú) Tj ET
-BT /F1 12 Tf 0 g 72 724 Td (Fecha: 20/11/2026) Tj ET
-BT /F1 12 Tf 0 g 72 706 Td (Concepto: Video) Tj ET
-BT /F1 12 Tf 0 g 72 688 Td (Total: 450.00 USDT) Tj ET
-BT /F1 12 Tf 0 g 72 670 Td (Pagar a \(red 1\): DEMO-R1-OTRA-9999) Tj ET
-BT /F1 12 Tf 0 g 72 652 Td (DOCUMENTO DE PRUEBA - datos inventados) Tj ET
+0.02 0.37 0.30 rg 0 722 612 120 re f
+BT /F2 26 Tf 1 g 72 786 Td (FACTURA EN-2026-101) Tj ET
+BT /F1 15 Tf 1 g 72 752 Td (Estudio Ñandú) Tj ET
+BT /F1 12 Tf 0.45 g 72 686 Td (Fecha: 20/11/2026) Tj ET
+BT /F1 12 Tf 0.45 g 72 666 Td (Cobrado a: Agencia Cumbre \(inventada\)) Tj ET
+BT /F2 10 Tf 0.45 g 72 620 Td (DETALLE) Tj ET
+0.8 0.8 0.8 rg 72 608 468 1 re f
+BT /F1 13 Tf 0 g 72 586 Td (Concepto: Video) Tj ET
+0.8 0.8 0.8 rg 72 566 468 1 re f
+0.94 0.94 0.96 rg 72 500 468 46 re f
+BT /F2 18 Tf 0 g 90 516 Td (Total: 450.00 USDT) Tj ET
+BT /F2 10 Tf 0.45 g 72 456 Td (DATOS DE PAGO) Tj ET
+0.8 0.8 0.8 rg 72 444 468 1 re f
+BT /F1 13 Tf 0 g 72 422 Td (Pagar a \(red 1\): DEMO-R1-OTRA-9999) Tj ET
+BT /F1 9 Tf 0.45 g 72 60 Td (DOCUMENTO DE PRUEBA - datos inventados) Tj ET
 endstream
 endobj
 xref
-0 6
+0 7
 0000000000 65535 f 
 0000000009 00000 n 
 0000000058 00000 n 
 0000000115 00000 n 
-0000000241 00000 n 
-0000000338 00000 n 
+0000000251 00000 n 
+0000000348 00000 n 
+0000000450 00000 n 
 trailer
-<< /Size 6 /Root 1 0 R >>
+<< /Size 7 /Root 1 0 R >>
 startxref
-796
+1261
 %%EOF
