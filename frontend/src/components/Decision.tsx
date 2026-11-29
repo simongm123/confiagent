@@ -11,6 +11,8 @@ export function Decision(props: {
   puede: boolean;
   verificado?: boolean;
   alTerminar: () => void;
+  // Solo cuando el servidor lo aceptó: aprobado o descartado.
+  alResolver?: (aprobado: boolean) => void;
 }) {
   const [confirmando, setConfirmando] = useState(false);
   const [ocupado, setOcupado] = useState(false);
@@ -24,6 +26,7 @@ export function Decision(props: {
         ? await cliente.confirmar(props.propuestaId, props.verificado ?? false)
         : await cliente.rechazar(props.propuestaId);
       setResultado({ texto: respuesta.mensaje, bien: aprobar });
+      props.alResolver?.(aprobar);
     } catch (error) {
       setResultado({ texto: error instanceof ErrorApi ? error.message : "No hubo conexión.", bien: false });
     } finally {

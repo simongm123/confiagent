@@ -62,7 +62,7 @@ export function PanelFreelancer({
   }
 
   return (
-    <section className="rounded-xl bg-tarjeta p-3 text-xs" aria-label="Control freelancer">
+    <section className="max-h-[32vh] shrink-0 overflow-y-auto rounded-xl bg-tarjeta p-3 text-xs" aria-label="Control freelancer">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-3">
           <span>
@@ -80,7 +80,7 @@ export function PanelFreelancer({
             <strong className="text-texto">Metas:</strong> {monto(plan.resumen.ahorro_acumulado)} / {monto(plan.resumen.ahorro_objetivo)} USDT
           </span>
           <span>
-            <strong className="text-violet-200">Libre real:</strong> {monto(plan.resumen.libre_real)} USDT
+            <strong className="text-violet-200">Libre tras gastos fijos:</strong> {monto(plan.resumen.libre_real)} USDT
           </span>
         </div>
         <button type="button" className="rounded-full bg-alto px-3 py-1 font-medium text-suave hover:text-texto" onClick={alEditarPlan}>
@@ -88,9 +88,9 @@ export function PanelFreelancer({
         </button>
       </div>
 
-      <details className="mt-2" open={plan.resumen.cantidad_vencidos > 0}>
+      <details className="mt-2">
         <summary className="cursor-pointer font-medium text-suave hover:text-texto">
-          Ver cobros por fecha ({plan.proyectos.length}), metas e ingreso en COP (tasa Belo)
+          Ver mis cobros, metas e ingresos en pesos
         </summary>
 
         {error && <p role="alert" className="mt-2 rounded-lg bg-rose-500/10 p-2 text-rose-200">{error}</p>}
@@ -117,7 +117,7 @@ export function PanelFreelancer({
                         disabled={ocupado}
                         onClick={() => cobrar(p.id!)}
                       >
-                        Cobrar
+                        Ya me pagó
                       </button>
                     )}
                   </div>
@@ -152,11 +152,11 @@ export function PanelFreelancer({
                 Proponer ingreso
               </button>
             </div>
-            <p className="text-[10px] text-tenue">{plan.nota_saldo}</p>
+            <p className="text-[10px] text-tenue">Saldo de ejemplo: la demo no se conecta a cuentas reales.</p>
           </form>
 
           <div className="space-y-1.5 rounded-lg bg-panel p-2.5">
-            <p className="font-semibold text-texto">Metas de ahorro y gastos fijos</p>
+            <p className="font-semibold text-texto">Metas (solo anotadas) y gastos fijos</p>
             {plan.metas.map((m) => {
               const pct = Number(m.objetivo) > 0 ? Math.min(100, Math.round((Number(m.ahorrado) / Number(m.objetivo)) * 100)) : 0;
               return (

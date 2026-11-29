@@ -11,6 +11,11 @@ Para probarla: la primera pantalla ofrece tres recorridos de un toque; en «Ver 
 
 ## Qué hace
 
+- **Recorrido del pago** en cada tarjeta: reglas, tu aprobación, aprobación en Belo (aún no conectada) y envío
+  (hoy simulado).
+- **Plan del freelancer:** proyectos por cobrar con su fecha, gastos fijos, metas (solo anotadas, no separan
+  plata) e ingresos en pesos convertidos a USDT con el precio público de Belo. Los destinos de los gastos fijos
+  que la persona escribe quedan en su libreta de proveedores.
 - **Facturas en PDF con texto:** se adjuntan, se muestra el texto extraído (también el que no se ve) y se envía
   por el mismo camino que el texto pegado. Máximo 1 MB y 3 páginas; se lee en un proceso aparte, sin claves y
   con tiempo y memoria acotados; no se guarda. Las imágenes y escaneados todavía no se leen. Hay tres PDF de

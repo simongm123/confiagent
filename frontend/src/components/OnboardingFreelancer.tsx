@@ -95,7 +95,7 @@ export function OnboardingFreelancer({
         <div>
           <h2 className="text-lg font-bold tracking-tight">Tu plan financiero como freelancer</h2>
           <p className="text-xs text-suave">
-            Define tus proyectos, cuándo te pagan, tus gastos fijos y metas de ahorro. El sistema guarda esto en SQL; tú apruebas cada pago o cobro.
+            Define tus proyectos, cuándo te pagan, tus gastos fijos y metas de ahorro. Los destinos de tus gastos fijos quedan como proveedores de confianza. Tú apruebas cada pago.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -109,7 +109,7 @@ export function OnboardingFreelancer({
           </button>
           {alCancelar && (
             <button type="button" className="rounded-full px-3 py-1.5 text-xs text-suave hover:bg-alto" onClick={alCancelar}>
-              Volver al panel
+              {planInicial.configurado ? "Volver al panel" : "Saltar y probar un cobro"}
             </button>
           )}
         </div>

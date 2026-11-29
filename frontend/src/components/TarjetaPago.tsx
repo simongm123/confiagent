@@ -2,6 +2,7 @@ import { useState } from "react";
 import { crearApi, ErrorApi, monto } from "../api";
 import type { Destino, Perfil, PreciosBelo, TarjetaPago as Datos, TarjetaPropuesta } from "../types";
 import { Decision } from "./Decision";
+import { RecorridoPago, type Avance } from "./RecorridoPago";
 
 const ESTADOS = {
   lista: { nombre: "Lista", color: "bg-emerald-500/10 text-emerald-300", aviso: "" },
@@ -57,6 +58,7 @@ export function TarjetaPago({
   alTerminar: () => void;
 }) {
   const [verificado, setVerificado] = useState(false);
+  const [resuelta, setResuelta] = useState<Avance | null>(null);
   const [proponiendo, setProponiendo] = useState(false);
   const [propuesto, setPropuesto] = useState(false);
   const [errorAjuste, setErrorAjuste] = useState<string | null>(null);
@@ -164,7 +166,10 @@ export function TarjetaPago({
         </label>
       )}
 
+      <RecorridoPago avance={resuelta ?? (datos.estado === "frenada" ? "frenada" : "pendiente")} />
+
       <Decision
+        alResolver={(aprobado) => setResuelta(aprobado ? "pagada" : "descartada")}
         perfil={perfil}
         propuestaId={datos.propuesta_id}
         accion={datos.estado === "frenada" ? "" : "Aprobar pago"}

@@ -30,6 +30,7 @@ export default function App() {
   const [bitacora, setBitacora] = useState<BitacoraData>(BITACORA_VACIA);
   const [plan, setPlan] = useState<PlanFreelancer | null>(null);
   const [editandoPlan, setEditandoPlan] = useState(false);
+  const [omitirPlan, setOmitirPlan] = useState(false);
   const [precios, setPrecios] = useState<PreciosBelo | null>(null);
   const [ejemplos, setEjemplos] = useState<Ejemplo[]>([]);
   const [mensajes, setMensajes] = useState<Mensaje[]>([]);
@@ -236,7 +237,7 @@ export default function App() {
       {sinConexion && <p role="alert" className="rounded-lg bg-rose-500/10 p-3 text-sm text-rose-200">No puedo conectar con el servidor.</p>}
 
       <div className="flex min-h-0 flex-1 gap-3">
-        {perfil === "freelancer" && plan && (!plan.configurado || editandoPlan) ? (
+        {perfil === "freelancer" && plan && ((!plan.configurado && !omitirPlan) || editandoPlan) ? (
           <OnboardingFreelancer
             planInicial={plan}
             alGuardar={(nuevo) => {
@@ -244,10 +245,22 @@ export default function App() {
               setEditandoPlan(false);
               actualizar();
             }}
-            alCancelar={plan.configurado ? () => setEditandoPlan(false) : undefined}
+            alCancelar={() => {
+              setEditandoPlan(false);
+              setOmitirPlan(true);
+            }}
           />
         ) : (
         <main className="flex min-w-0 flex-1 flex-col gap-2 rounded-2xl bg-panel p-3 sm:p-4">
+          {perfil === "freelancer" && plan && !plan.configurado && (
+            <button
+              type="button"
+              className="shrink-0 self-start rounded-full bg-tarjeta px-3 py-1.5 text-xs text-suave hover:text-texto"
+              onClick={() => setEditandoPlan(true)}
+            >
+              Configurar mi plan de cobros y metas
+            </button>
+          )}
           {perfil === "freelancer" && plan?.configurado && (
             <PanelFreelancer
               plan={plan}
