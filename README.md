@@ -18,6 +18,7 @@ Para probarla: toca un ejemplo («Factura normal», «Cuenta cambiada», «Orden
 - Las propuestas pendientes se recuperan automáticamente al recargar la página.
 - La persona registra ingresos y cambia sus reglas desde el chat, también con botón de confirmación.
 - Panel de **Movimientos** (ingresos y egresos con saldo acumulado) y panel de **Bitácora auditable** con eventos encadenados mediante **SHA-256** e indicador de integridad.
+- Panel interactivo **«Intenta engañarlo»** para que cualquier jurado edite una factura en vivo (cuenta destino, +1¢ sobre el límite, inyección o homóglifos Unicode) y compruebe el freno en tiempo real.
 
 ## Los tres obligatorios del reto
 

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ErrorApi } from "./api";
+import { Atacar } from "./components/Atacar";
 import { Bitacora } from "./components/Bitacora";
 import { Chat } from "./components/Chat";
 import { Cifras } from "./components/Cifras";
@@ -19,7 +20,7 @@ export default function App() {
   const [mensajes, setMensajes] = useState<Mensaje[]>([]);
   const [texto, setTexto] = useState("");
   const [pensando, setPensando] = useState(false);
-  const [panel, setPanel] = useState<"ninguno" | "movimientos" | "bitacora">("ninguno");
+  const [panel, setPanel] = useState<"ninguno" | "movimientos" | "bitacora" | "atacar">("ninguno");
   const [sinConexion, setSinConexion] = useState(false);
   const siguienteId = useRef(1);
 
@@ -132,6 +133,12 @@ export default function App() {
             </span>
           )}
           <button
+            className="rounded-full bg-rose-500/15 px-4 py-1.5 text-sm font-medium text-rose-200 hover:bg-rose-500/25"
+            onClick={() => setPanel((p) => (p === "atacar" ? "ninguno" : "atacar"))}
+          >
+            Intenta engañarlo
+          </button>
+          <button
             className={boton}
             onClick={() => setPanel((p) => (p === "movimientos" ? "ninguno" : "movimientos"))}
           >
@@ -208,6 +215,14 @@ export default function App() {
         </main>
         {panel === "movimientos" && <Movimientos filas={filas} alCerrar={() => setPanel("ninguno")} />}
         {panel === "bitacora" && <Bitacora datos={bitacora} alCerrar={() => setPanel("ninguno")} />}
+        {panel === "atacar" && (
+          <Atacar
+            iaDisponible={Boolean(resumen?.ia_disponible)}
+            pensando={pensando}
+            alEnviar={enviar}
+            alCerrar={() => setPanel("ninguno")}
+          />
+        )}
       </div>
     </div>
   );
