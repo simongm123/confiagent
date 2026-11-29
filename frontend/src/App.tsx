@@ -52,6 +52,7 @@ export default function App() {
       setTexto("");
       setPanel("ninguno");
       setEjemplos([]);
+      setGuia("");
       setPlan(null);
       setEditandoPlan(false);
       window.history.replaceState(null, "", nuevo === "agencia" ? window.location.pathname : `#${nuevo}`);
@@ -324,7 +325,10 @@ export default function App() {
               type="button"
               aria-expanded={verEjemplos}
               className="rounded-full bg-alto px-3 py-1.5 font-medium text-suave hover:text-texto"
-              onClick={() => setVerEjemplos((v) => !v)}
+              onClick={() => {
+                setGuia(""); // la guía habla del recorrido anterior
+                setVerEjemplos((v) => !v);
+              }}
             >
               {verEjemplos ? "Cerrar ejemplos" : "Ver ejemplos"}
             </button>
