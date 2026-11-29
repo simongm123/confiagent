@@ -24,6 +24,7 @@ class Demo(Base):
     id: Mapped[str] = mapped_column(String(32), primary_key=True)
     creada: Mapped[datetime] = mapped_column(default=ahora)
     version: Mapped[int] = mapped_column(default=0)  # actualizarla bloquea la demo al confirmar
+    plan_configurado: Mapped[bool] = mapped_column(default=False)
 
 
 class Regla(Base):
@@ -124,3 +125,35 @@ class UsoTokens(Base):
     entrada: Mapped[int] = mapped_column(default=0)
     salida: Mapped[int] = mapped_column(default=0)
     fecha: Mapped[datetime] = mapped_column(default=ahora)
+
+
+class ProyectoFreelancer(Base):
+    __tablename__ = "proyectos_freelancer"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    demo_id: Mapped[str] = _de_demo()
+    cliente: Mapped[str] = mapped_column(String(200))
+    nombre: Mapped[str] = mapped_column(String(200))
+    monto: Mapped[int] = mapped_column(BigInteger)
+    fecha_cobro: Mapped[date]
+    estado: Mapped[str] = mapped_column(String(20), default="pendiente")  # pendiente | cobrado
+
+
+class GastoRecurrente(Base):
+    __tablename__ = "gastos_recurrentes"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    demo_id: Mapped[str] = _de_demo()
+    nombre: Mapped[str] = mapped_column(String(200))
+    monto: Mapped[int] = mapped_column(BigInteger)
+    dia_mes: Mapped[int] = mapped_column(default=1)
+    destino_tipo: Mapped[str] = mapped_column(String(20), default="belotag")
+    destino_valor: Mapped[str] = mapped_column(String(200), default="")
+
+
+class MetaAhorro(Base):
+    __tablename__ = "metas_ahorro"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    demo_id: Mapped[str] = _de_demo()
+    nombre: Mapped[str] = mapped_column(String(200))
+    objetivo: Mapped[int] = mapped_column(BigInteger)
+    ahorrado: Mapped[int] = mapped_column(BigInteger, default=0)
+    porcentaje_ingreso: Mapped[int] = mapped_column(default=10)

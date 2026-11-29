@@ -1,0 +1,62 @@
+{
+  "proyectos": [
+    {
+      "cliente": "Cliente Pacífico",
+      "nombre": "Rediseño landing SaaS",
+      "monto": "650.00",
+      "fecha_cobro": "2026-11-15",
+      "estado": "pendiente"
+    },
+    {
+      "cliente": "Cliente Andino",
+      "nombre": "Sistema de diseño",
+      "monto": "450.00",
+      "fecha_cobro": "2026-11-20",
+      "estado": "pendiente"
+    },
+    {
+      "cliente": "Estudio Boreal",
+      "nombre": "Ilustraciones campaña",
+      "monto": "320.00",
+      "fecha_cobro": "2026-11-26",
+      "estado": "pendiente"
+    }
+  ],
+  "gastos": [
+    {
+      "nombre": "Coworking La Setenta",
+      "monto": "150.00",
+      "dia_mes": 5,
+      "destino_tipo": "belotag",
+      "destino_valor": "demo-cowork-ficticio"
+    },
+    {
+      "nombre": "Nube Demo Hosting",
+      "monto": "60.00",
+      "dia_mes": 12,
+      "destino_tipo": "red_1",
+      "destino_valor": "DEMO-R1-HOSTING-0001"
+    },
+    {
+      "nombre": "Mateo Cruz",
+      "monto": "180.00",
+      "dia_mes": 22,
+      "destino_tipo": "belotag",
+      "destino_valor": "demo-mateo-ficticio"
+    }
+  ],
+  "metas": [
+    {
+      "nombre": "Reserva de impuestos",
+      "objetivo": "1000.00",
+      "ahorrado": "320.00",
+      "porcentaje_ingreso": 20
+    },
+    {
+      "nombre": "Fondo de emergencia",
+      "objetivo": "1500.00",
+      "ahorrado": "480.00",
+      "porcentaje_ingreso": 10
+    }
+  ]
+}

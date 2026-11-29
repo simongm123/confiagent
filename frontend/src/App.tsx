@@ -7,8 +7,10 @@ import { Chat } from "./components/Chat";
 import { Cifras } from "./components/Cifras";
 import { Ejemplos } from "./components/Ejemplos";
 import { Movimientos } from "./components/Movimientos";
+import { OnboardingFreelancer } from "./components/OnboardingFreelancer";
+import { PanelFreelancer } from "./components/PanelFreelancer";
 import { SelectorPerfil } from "./components/SelectorPerfil";
-import type { BitacoraData, Ejemplo, Mensaje, Movimiento, Perfil, PreciosBelo, Resumen, Tarjeta, TarjetaPropuesta } from "./types";
+import type { BitacoraData, Ejemplo, Mensaje, Movimiento, Perfil, PlanFreelancer, PreciosBelo, Resumen, Tarjeta, TarjetaPropuesta } from "./types";
 
 const ATAJOS: Record<Perfil, string[]> = {
   agencia: ["Me entraron 2.000 del cliente Caribe", "¿Cuánto me queda libre?", "Muéstrame la tabla"],
@@ -26,6 +28,8 @@ export default function App() {
   const [resumen, setResumen] = useState<Resumen | null>(null);
   const [filas, setFilas] = useState<Movimiento[]>([]);
   const [bitacora, setBitacora] = useState<BitacoraData>(BITACORA_VACIA);
+  const [plan, setPlan] = useState<PlanFreelancer | null>(null);
+  const [editandoPlan, setEditandoPlan] = useState(false);
   const [precios, setPrecios] = useState<PreciosBelo | null>(null);
   const [ejemplos, setEjemplos] = useState<Ejemplo[]>([]);
   const [mensajes, setMensajes] = useState<Mensaje[]>([]);
@@ -45,6 +49,8 @@ export default function App() {
       setTexto("");
       setPanel("ninguno");
       setEjemplos([]);
+      setPlan(null);
+      setEditandoPlan(false);
       window.history.replaceState(null, "", nuevo === "agencia" ? window.location.pathname : `#${nuevo}`);
       return nuevo;
     });
@@ -73,12 +79,14 @@ export default function App() {
         return;
       }
       setResumen(nuevo);
-      const [movs, eventos] = await Promise.all([
+      const [movs, eventos, planNuevo] = await Promise.all([
         clienteApi.movimientos(),
         clienteApi.eventos().catch(() => BITACORA_VACIA),
+        nuevo.perfil === "freelancer" ? clienteApi.planFreelancer().catch(() => null) : Promise.resolve(null),
       ]);
       setFilas(movs);
       setBitacora(eventos);
+      setPlan(planNuevo);
       setSinConexion(false);
     } catch {
       setSinConexion(true);
@@ -178,6 +186,7 @@ export default function App() {
     setMensajes([]);
     setTexto("");
     setPanel("ninguno");
+    setEditandoPlan(false);
     actualizar();
   }
 
@@ -227,7 +236,25 @@ export default function App() {
       {sinConexion && <p role="alert" className="rounded-lg bg-rose-500/10 p-3 text-sm text-rose-200">No puedo conectar con el servidor.</p>}
 
       <div className="flex min-h-0 flex-1 gap-3">
+        {perfil === "freelancer" && plan && (!plan.configurado || editandoPlan) ? (
+          <OnboardingFreelancer
+            planInicial={plan}
+            alGuardar={(nuevo) => {
+              setPlan(nuevo);
+              setEditandoPlan(false);
+              actualizar();
+            }}
+            alCancelar={plan.configurado ? () => setEditandoPlan(false) : undefined}
+          />
+        ) : (
         <main className="flex min-w-0 flex-1 flex-col gap-2 rounded-2xl bg-panel p-3 sm:p-4">
+          {perfil === "freelancer" && plan?.configurado && (
+            <PanelFreelancer
+              plan={plan}
+              alProponerIngreso={agregarPropuestaRegla}
+              alEditarPlan={() => setEditandoPlan(true)}
+            />
+          )}
           <Chat
             perfil={perfil}
             mensajes={mensajes}
@@ -328,6 +355,7 @@ export default function App() {
             )}
           </div>
         </main>
+        )}
         {panel === "movimientos" && <Movimientos filas={filas} alCerrar={() => setPanel("ninguno")} />}
         {panel === "bitacora" && <Bitacora datos={bitacora} alCerrar={() => setPanel("ninguno")} />}
         {panel === "atacar" && (

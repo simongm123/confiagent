@@ -40,6 +40,10 @@ def correos(perfil: str = AGENCIA) -> list[dict]:
     return _leer("correos", perfil) if (PERFILES[perfil] / "correos.json").exists() else []
 
 
+def plan_freelancer_ejemplo() -> dict:
+    return _leer("plan_ejemplo", FREELANCER)
+
+
 def holdout() -> list[dict]:
     return _leer("holdout")
 

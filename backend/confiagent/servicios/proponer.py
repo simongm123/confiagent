@@ -130,18 +130,21 @@ def pendientes(sesion: Session, demo_id: str) -> list[dict]:
     return [tarjeta_pago(propuesta, factura, actual) for propuesta, factura in filas]
 
 
-def proponer_ingreso(sesion: Session, demo_id: str, monto: int, contraparte: str) -> dict:
+def proponer_ingreso(
+    sesion: Session, demo_id: str, monto: int, contraparte: str, extra: dict | None = None, texto: str | None = None
+) -> dict:
     if monto <= 0:
         raise ValueError("El ingreso debe ser mayor que cero.")
     contraparte = contraparte.strip()[:200] or "Cliente"
-    propuesta = _propuesta(sesion, demo_id, "ingreso", {"monto": monto, "contraparte": contraparte})
+    datos = {"monto": monto, "contraparte": contraparte, **(extra or {})}
+    propuesta = _propuesta(sesion, demo_id, "ingreso", datos)
     sesion.commit()
     return {
         "tipo": "ingreso",
         "propuesta_id": propuesta.id,
         "monto": a_texto(monto),
         "contraparte": contraparte,
-        "texto": f"Registrar un ingreso de {formato(monto)} de {contraparte}.",
+        "texto": texto or f"Registrar un ingreso de {formato(monto)} de {contraparte}.",
     }
 
 

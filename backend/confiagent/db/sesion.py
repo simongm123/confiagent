@@ -14,14 +14,21 @@ _COLUMNAS_NUEVAS = {
 
 
 def _asegurar_columnas(motor) -> None:
+    inspector = inspect(motor)
     for tabla, columnas in _COLUMNAS_NUEVAS.items():
-        presentes = {col["name"] for col in inspect(motor).get_columns(tabla)}
+        presentes = {col["name"] for col in inspector.get_columns(tabla)}
         with motor.begin() as conexion:
             for nombre, largo in columnas.items():
                 if nombre not in presentes:
                     conexion.execute(
                         text(f"ALTER TABLE {tabla} ADD COLUMN {nombre} VARCHAR({largo}) NOT NULL DEFAULT ''")
                     )
+    demos_cols = {col["name"] for col in inspector.get_columns("demos")}
+    if "plan_configurado" not in demos_cols:
+        with motor.begin() as conexion:
+            conexion.execute(
+                text("ALTER TABLE demos ADD COLUMN plan_configurado BOOLEAN NOT NULL DEFAULT FALSE")
+            )
 
 
 def crear_fabrica(url: str) -> sessionmaker[Session]:

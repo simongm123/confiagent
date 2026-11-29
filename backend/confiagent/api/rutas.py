@@ -11,7 +11,7 @@ from ..dominio.dinero import a_centavos
 from ..dominio.texto import validar_contra_texto
 from ..fuentes import pdf
 from ..observabilidad import tokens
-from ..servicios import auditoria, consultas, ejecutar, proponer, visitantes
+from ..servicios import auditoria, consultas, ejecutar, freelancer, proponer, visitantes
 from .dependencias import Db, DemoId, Perfil
 
 router = APIRouter(prefix="/api")
@@ -59,6 +59,46 @@ class CambioReglas(Estricto):
     presupuesto_mes: str | None = Field(default=None, pattern=MONTO)
 
 
+class ProyectoIn(Estricto):
+    cliente: str = Field(min_length=1, max_length=200)
+    nombre: str = Field(min_length=1, max_length=200)
+    monto: str = Field(pattern=MONTO)
+    fecha_cobro: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    estado: str = Field(default="pendiente", pattern=r"^(pendiente|cobrado)$")
+
+
+class GastoIn(Estricto):
+    nombre: str = Field(min_length=1, max_length=200)
+    monto: str = Field(pattern=MONTO)
+    dia_mes: int = Field(default=1, ge=1, le=31)
+    destino_tipo: str = Field(default="belotag", pattern=r"^(belotag|red_1|red_2)$")
+    destino_valor: str = Field(default="", max_length=200)
+
+
+class MetaIn(Estricto):
+    nombre: str = Field(min_length=1, max_length=200)
+    objetivo: str = Field(pattern=MONTO)
+    ahorrado: str = Field(default="0.00", pattern=MONTO)
+    porcentaje_ingreso: int = Field(default=10, ge=0, le=100)
+
+
+class PlanFreelancerIn(Estricto):
+    proyectos: list[ProyectoIn] = Field(default_factory=list, max_length=20)
+    gastos: list[GastoIn] = Field(default_factory=list, max_length=20)
+    metas: list[MetaIn] = Field(default_factory=list, max_length=10)
+
+
+class IngresoCopIn(Estricto):
+    monto_cop: int = Field(gt=0, le=100_000_000)
+    contraparte: str = Field(default="Cliente", max_length=200)
+    proyecto_id: int | None = None
+
+
+def _exigir_freelancer() -> None:
+    if not config.FREELANCER_ACTIVO:
+        raise HTTPException(404, "Perfil freelancer desactivado.")
+
+
 def _resumen(sesion, demo_id: str, request: Request, perfil: str) -> dict:
     return {
         **consultas.resumen(sesion, demo_id, perfil),
@@ -75,12 +115,12 @@ def resumen(demo_id: DemoId, sesion: Db, request: Request, perfil: Perfil):
 
 
 @router.post("/chat")
-async def chat(datos: Mensaje, demo_id: DemoId, request: Request):
+async def chat(datos: Mensaje, demo_id: DemoId, request: Request, perfil: Perfil):
     conversacion = request.app.state.conversacion
     if conversacion is None:
         raise HTTPException(503, SIN_IA)
     try:
-        return await conversacion.responder(demo_id, datos.mensaje)
+        return await conversacion.responder(demo_id, datos.mensaje, perfil)
     except tokens.TopeAlcanzado as error:
         raise HTTPException(429, str(error)) from error
     except Exception as error:
@@ -184,6 +224,52 @@ def rechazar(propuesta_id: str, demo_id: DemoId, sesion: Db):
 def reiniciar(demo_id: DemoId, sesion: Db, request: Request, perfil: Perfil):
     visitantes.reiniciar(sesion, demo_id, perfil)
     return _resumen(sesion, demo_id, request, perfil)
+
+
+@router.get("/freelancer/plan")
+def ver_plan_freelancer(demo_id: DemoId, sesion: Db, request: Request):
+    _exigir_freelancer()
+    return freelancer.leer_plan(sesion, demo_id, request.app.state.precios, request.app.state.fuente_saldo)
+
+
+@router.get("/freelancer/ejemplo")
+def ejemplo_plan_freelancer():
+    _exigir_freelancer()
+    return datos_demo.plan_freelancer_ejemplo()
+
+
+@router.put("/freelancer/plan")
+def guardar_plan_freelancer(datos: PlanFreelancerIn, demo_id: DemoId, sesion: Db, request: Request):
+    _exigir_freelancer()
+    _validar(
+        freelancer.guardar_plan,
+        sesion,
+        demo_id,
+        [p.model_dump() for p in datos.proyectos],
+        [g.model_dump() for g in datos.gastos],
+        [m.model_dump() for m in datos.metas],
+    )
+    return freelancer.leer_plan(sesion, demo_id, request.app.state.precios, request.app.state.fuente_saldo)
+
+
+@router.post("/freelancer/ingreso-cop")
+def proponer_ingreso_cop(datos: IngresoCopIn, demo_id: DemoId, sesion: Db, request: Request):
+    _exigir_freelancer()
+    return _validar(
+        freelancer.proponer_ingreso_cop,
+        sesion,
+        demo_id,
+        datos.monto_cop,
+        datos.contraparte,
+        request.app.state.precios,
+        datos.proyecto_id,
+    )
+
+
+@router.post("/freelancer/proyectos/{proyecto_id}/cobrar")
+def proponer_cobro_proyecto(proyecto_id: int, demo_id: DemoId, sesion: Db):
+    _exigir_freelancer()
+    return _validar(freelancer.proponer_cobro_proyecto, sesion, demo_id, proyecto_id)
 
 
 def _validar(funcion, *argumentos):

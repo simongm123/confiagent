@@ -95,6 +95,61 @@ export type Movimiento = {
 
 export type Ejemplo = { id: string; nombre: string; texto: string };
 
+export type ProyectoPlan = {
+  id?: number;
+  cliente: string;
+  nombre: string;
+  monto: string;
+  fecha_cobro: string;
+  estado?: "pendiente" | "cobrado";
+  estado_fecha?: "vencido" | "hoy" | "proximo" | "al_dia" | "cobrado";
+  dias?: number;
+};
+
+export type GastoFijoPlan = {
+  id?: number;
+  nombre: string;
+  monto: string;
+  dia_mes: number;
+  destino_tipo: "belotag" | "red_1" | "red_2";
+  destino_valor: string;
+};
+
+export type MetaPlan = {
+  id?: number;
+  nombre: string;
+  objetivo: string;
+  ahorrado: string;
+  porcentaje_ingreso: number;
+};
+
+export type PlanFreelancer = {
+  configurado: boolean;
+  hoy: string;
+  saldo: string;
+  origen_saldo: string;
+  nota_saldo: string;
+  tasa_cop: ParPrecio | null;
+  resumen: {
+    por_cobrar: string;
+    vencido: string;
+    cantidad_vencidos: number;
+    gastos_fijos: string;
+    ahorro_acumulado: string;
+    ahorro_objetivo: string;
+    libre_real: string;
+  };
+  proyectos: ProyectoPlan[];
+  gastos: GastoFijoPlan[];
+  metas: MetaPlan[];
+};
+
+export type PlanFreelancerEntrada = {
+  proyectos: ProyectoPlan[];
+  gastos: GastoFijoPlan[];
+  metas: MetaPlan[];
+};
+
 export type Mensaje =
   | { id: number; de: "persona"; texto: string }
   | { id: number; de: "agente"; texto?: string; tarjetas: Tarjeta[]; tokens?: number };

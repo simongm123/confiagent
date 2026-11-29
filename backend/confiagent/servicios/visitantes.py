@@ -6,7 +6,18 @@ from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
 from .. import datos_demo
-from ..db.modelos import Beneficiario, Demo, Evento, Factura, Movimiento, Propuesta, Regla
+from ..db.modelos import (
+    Beneficiario,
+    Demo,
+    Evento,
+    Factura,
+    GastoRecurrente,
+    MetaAhorro,
+    Movimiento,
+    Propuesta,
+    ProyectoFreelancer,
+    Regla,
+)
 from ..db.semilla import sembrar
 
 
@@ -25,7 +36,20 @@ def existe(sesion: Session, demo_id: str) -> bool:
 
 def reiniciar(sesion: Session, demo_id: str, perfil: str = datos_demo.AGENCIA) -> None:
     """Vuelve al estado inicial. El consumo de tokens no se borra: de él depende el tope."""
-    for modelo in (Propuesta, Movimiento, Factura, Beneficiario, Regla, Evento):
+    for modelo in (
+        Propuesta,
+        Movimiento,
+        Factura,
+        Beneficiario,
+        Regla,
+        Evento,
+        ProyectoFreelancer,
+        GastoRecurrente,
+        MetaAhorro,
+    ):
         sesion.execute(delete(modelo).where(modelo.demo_id == demo_id))
+    demo = sesion.get(Demo, demo_id)
+    if demo is not None:
+        demo.plan_configurado = False
     sembrar(sesion, demo_id, perfil)
     sesion.commit()

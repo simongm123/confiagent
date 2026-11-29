@@ -4,7 +4,17 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from .. import datos_demo
-from ..db.modelos import Beneficiario, Demo, Factura, Movimiento, Propuesta, Regla, ahora
+from ..db.modelos import (
+    Beneficiario,
+    Demo,
+    Factura,
+    MetaAhorro,
+    Movimiento,
+    Propuesta,
+    ProyectoFreelancer,
+    Regla,
+    ahora,
+)
 from ..dominio.correo import dominio
 from ..dominio.dinero import formato
 from ..dominio.juez import evaluar
@@ -129,9 +139,27 @@ def _ingresar(sesion: Session, demo_id: str, propuesta: Propuesta) -> str:
             demo_id=demo_id, fecha=datos_demo.hoy(), tipo="ingreso", contraparte=contraparte, monto=monto
         )
     )
+    notas: list[str] = []
+    proyecto_id = propuesta.datos.get("proyecto_id")
+    if proyecto_id is not None:
+        proyecto = sesion.get(ProyectoFreelancer, proyecto_id)
+        if proyecto is not None and proyecto.demo_id == demo_id:
+            proyecto.estado = "cobrado"
+            notas.append(f"Proyecto «{proyecto.nombre}» marcado como cobrado.")
+
+    apartado = 0
+    for item in propuesta.datos.get("aportes_metas") or ():
+        meta = sesion.get(MetaAhorro, item["meta_id"])
+        if meta is not None and meta.demo_id == demo_id and item["monto"] > 0:
+            meta.ahorrado += item["monto"]
+            apartado += item["monto"]
+    if apartado > 0:
+        notas.append(f"Apartado a metas: {formato(apartado)}.")
+
     sesion.flush()
     saldo = leer_contexto(sesion, demo_id).saldo
-    return f"Registré el ingreso de {formato(monto)} de {contraparte}. Saldo: {formato(saldo)}."
+    extra = f" {' '.join(notas)}" if notas else ""
+    return f"Registré el ingreso de {formato(monto)} de {contraparte}.{extra} Saldo: {formato(saldo)}."
 
 
 def _cambiar_reglas(sesion: Session, demo_id: str, propuesta: Propuesta) -> str:

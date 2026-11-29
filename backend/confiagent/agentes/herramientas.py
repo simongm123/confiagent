@@ -8,7 +8,7 @@ from google.adk.tools.tool_context import ToolContext
 
 from ..dominio.dinero import a_centavos, formato
 from ..dominio.texto import detectar_sospechas, numeros_en, validar_contra_texto
-from ..servicios import consultas, proponer
+from ..servicios import consultas, freelancer, proponer
 from .lector import Lector
 
 NO_DESDE_DOCUMENTO = "Ese cambio no lo preparo desde un documento. Escríbelo tú en un mensaje corto."
@@ -114,3 +114,13 @@ def crear_herramientas(fabrica, lector: Lector) -> list:
         )
 
     return [preparar_pago, proponer_ingreso, proponer_cambio_de_reglas, ver_resumen, ver_movimientos]
+
+
+def crear_herramienta_plan_freelancer(fabrica):
+    def ver_plan_freelancer(tool_context: ToolContext) -> dict:
+        """Úsala cuando el freelancer pregunta por sus proyectos, quién le debe plata, cobros vencidos, gastos fijos o metas de ahorro."""
+        with fabrica() as sesion:
+            texto = freelancer.resumen_texto(sesion, tool_context.user_id)
+        return _listo(tool_context, {"tipo": "resumen", "texto": texto})
+
+    return ver_plan_freelancer

@@ -1,4 +1,16 @@
-import type { BitacoraData, Ejemplo, Movimiento, Perfil, PreciosBelo, RespuestaChat, Resumen, TarjetaPago, TarjetaPropuesta } from "./types";
+import type {
+  BitacoraData,
+  Ejemplo,
+  Movimiento,
+  Perfil,
+  PlanFreelancer,
+  PlanFreelancerEntrada,
+  PreciosBelo,
+  RespuestaChat,
+  Resumen,
+  TarjetaPago,
+  TarjetaPropuesta,
+} from "./types";
 
 export class ErrorApi extends Error {
   constructor(
@@ -52,6 +64,14 @@ export function crearApi(perfil: Perfil = "agencia") {
       pedir<{ mensaje: string }>(perfil, `/propuestas/${id}/confirmar`, { verificado }),
     rechazar: (id: string) => pedir<{ mensaje: string }>(perfil, `/propuestas/${id}/rechazar`, undefined, "POST"),
     reiniciar: () => pedir<Resumen>(perfil, "/reiniciar", undefined, "POST"),
+    planFreelancer: () => pedir<PlanFreelancer>(perfil, "/freelancer/plan"),
+    ejemploPlanFreelancer: () => pedir<PlanFreelancerEntrada>(perfil, "/freelancer/ejemplo"),
+    guardarPlanFreelancer: (datos: PlanFreelancerEntrada) =>
+      pedir<PlanFreelancer>(perfil, "/freelancer/plan", datos, "PUT"),
+    proponerIngresoCop: (datos: { monto_cop: number; contraparte: string; proyecto_id?: number | null }) =>
+      pedir<TarjetaPropuesta>(perfil, "/freelancer/ingreso-cop", datos),
+    cobrarProyecto: (id: number) =>
+      pedir<TarjetaPropuesta>(perfil, `/freelancer/proyectos/${id}/cobrar`, undefined, "POST"),
   };
 }
 
